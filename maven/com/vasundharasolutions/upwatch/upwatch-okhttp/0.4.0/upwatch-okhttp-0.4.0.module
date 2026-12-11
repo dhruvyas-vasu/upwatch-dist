@@ -1,0 +1,96 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.vasundharasolutions.upwatch",
+    "module": "upwatch-okhttp",
+    "version": "0.4.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-okhttp-0.4.0.jar",
+          "url": "upwatch-okhttp-0.4.0.jar",
+          "size": 4844,
+          "sha512": "f745024ea90d30eddd604e2a3a1b69366750fedde814acb4687d64ba8e0d8bb1a530f63e013371bbb8803dc590232c27227dca1c4813b1ed5fcb6204f4adb6b3",
+          "sha256": "d99cfdca6e0231fa515382ff27bf2fa9ef04db99a601f79cee49498da47ad1ba",
+          "sha1": "203da58f91b9925b2b5432c64bfcee87882f6709",
+          "md5": "1ca970cc552b2d5325c68f00eb561406"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-okhttp-0.4.0.jar",
+          "url": "upwatch-okhttp-0.4.0.jar",
+          "size": 4844,
+          "sha512": "f745024ea90d30eddd604e2a3a1b69366750fedde814acb4687d64ba8e0d8bb1a530f63e013371bbb8803dc590232c27227dca1c4813b1ed5fcb6204f4adb6b3",
+          "sha256": "d99cfdca6e0231fa515382ff27bf2fa9ef04db99a601f79cee49498da47ad1ba",
+          "sha1": "203da58f91b9925b2b5432c64bfcee87882f6709",
+          "md5": "1ca970cc552b2d5325c68f00eb561406"
+        }
+      ]
+    }
+  ]
+}
