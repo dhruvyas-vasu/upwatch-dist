@@ -1,0 +1,63 @@
+package com.vasundharasolutions.upwatch.flutter
+
+import com.vasundharasolutions.upwatch.Breadcrumb
+import com.vasundharasolutions.upwatch.BreadcrumbType
+import com.vasundharasolutions.upwatch.DebugImage
+import com.vasundharasolutions.upwatch.Event
+import com.vasundharasolutions.upwatch.ExceptionValue
+import com.vasundharasolutions.upwatch.Level
+import com.vasundharasolutions.upwatch.Mechanism
+import com.vasundharasolutions.upwatch.Message
+import com.vasundharasolutions.upwatch.StackFrame
+import com.vasundharasolutions.upwatch.User
+
+/** Turns the Dart side's messages into Upwatch SDK objects. */
+internal object DartEvents {
+    fun level(name: String): Level = Level.values().firstOrNull { it.name.equals(name, ignoreCase = true) } ?: Level.ERROR
+
+    fun event(d: DartEvent): Event {
+        val event = Event()
+        event.platform = "dart"
+        event.level = level(d.level)
+        d.message?.let { event.message = Message(it) }
+        d.exception?.let { x ->
+            event.exceptions.add(
+                ExceptionValue(
+                    type = x.type,
+                    value = x.value,
+                    mechanism = Mechanism(x.mechanismType, x.handled, LinkedHashMap(x.mechanismData)),
+                    frames = x.frames.mapTo(ArrayList()) { f ->
+                        StackFrame(
+                            module = null,
+                            function = f.function,
+                            filename = f.filename,
+                            lineno = f.lineno?.toInt(),
+                            inApp = f.inApp,
+                            packageName = f.packageName,
+                            instructionAddr = f.instructionAddr,
+                            absPath = f.absPath,
+                            colno = f.colno?.toInt(),
+                        )
+                    },
+                ),
+            )
+        }
+        d.debugImage?.let { i ->
+            event.debugImages.add(DebugImage("dart_symbols", codeId = i.codeId, codeFile = i.codeFile, imageAddr = i.imageAddr, arch = i.arch))
+        }
+        event.inAppIncludes.addAll(d.inAppIncludes)
+        if (d.flutterContext.isNotEmpty()) event.context("flutter").putAll(d.flutterContext)
+        return event
+    }
+
+    fun user(u: DartUser): User = User(u.id, u.email, u.username, LinkedHashMap(u.data ?: emptyMap()))
+
+    fun breadcrumb(b: DartBreadcrumb): Breadcrumb = Breadcrumb(
+        message = b.message,
+        category = b.category,
+        type = BreadcrumbType.values().firstOrNull { it.name.equals(b.type, ignoreCase = true) } ?: BreadcrumbType.DEFAULT,
+        level = level(b.level),
+        data = LinkedHashMap(b.data ?: emptyMap()),
+        timestampMillis = b.timestampMillis,
+    )
+}

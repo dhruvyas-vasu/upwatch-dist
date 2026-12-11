@@ -1,0 +1,4 @@
+framework module Upwatch {
+    header "Upwatch-Swift.h"
+    requires objc
+}

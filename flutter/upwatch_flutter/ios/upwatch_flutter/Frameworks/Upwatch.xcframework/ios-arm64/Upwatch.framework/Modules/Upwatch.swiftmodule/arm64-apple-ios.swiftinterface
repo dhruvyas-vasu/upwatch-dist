@@ -1,0 +1,354 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.4 effective-5.10 (swiftlang-6.2.4.1.4 clang-1700.6.4.2)
+// swift-module-flags: -target arm64-apple-ios13.0 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -module-name Upwatch -package-name src
+// swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.4
+import Foundation
+import Network
+import ObjectiveC
+import Swift
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@objc(UWLevel) public enum Level : Swift.Int, Swift.CaseIterable {
+  case debug = 0
+  case info = 1
+  case warning = 2
+  case error = 3
+  case fatal = 4
+  public var name: Swift.String {
+    get
+  }
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.Int)
+  #endif
+  public typealias AllCases = [Upwatch.Level]
+  public typealias RawValue = Swift.Int
+  nonisolated public static var allCases: [Upwatch.Level] {
+    get
+  }
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+@objc(UWBreadcrumbType) public enum BreadcrumbType : Swift.Int, Swift.CaseIterable {
+  case `default`, navigation, http, user, lifecycle, system, log, error
+  public var name: Swift.String {
+    get
+  }
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.Int)
+  #endif
+  public typealias AllCases = [Upwatch.BreadcrumbType]
+  public typealias RawValue = Swift.Int
+  nonisolated public static var allCases: [Upwatch.BreadcrumbType] {
+    get
+  }
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+@objc(UWUser) final public class User : ObjectiveC.NSObject {
+  @objc final public var id: Swift.String?
+  @objc final public var email: Swift.String?
+  @objc final public var username: Swift.String?
+  @objc final public var data: [Swift.String : Any]
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public init(id: Swift.String? = nil, email: Swift.String? = nil, username: Swift.String? = nil, data: [Swift.String : Any] = [:])
+  #endif
+  @objc deinit
+}
+@objc(UWBreadcrumb) final public class Breadcrumb : ObjectiveC.NSObject {
+  @objc final public var message: Swift.String?
+  @objc final public var category: Swift.String?
+  @objc final public var type: Upwatch.BreadcrumbType
+  @objc final public var level: Upwatch.Level
+  @objc final public var data: [Swift.String : Any]
+  @objc final public var timestamp: Foundation.Date
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public init(message: Swift.String? = nil, category: Swift.String? = nil, type: Upwatch.BreadcrumbType = .default, level: Upwatch.Level = .info, data: [Swift.String : Any] = [:], timestamp: Foundation.Date = Date())
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func navigation(from: Swift.String?, to: Swift.String) -> Upwatch.Breadcrumb
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public static func http(method: Swift.String, url: Swift.String, statusCode: Swift.Int?, durationMs: Swift.Int64?, error: Swift.String? = nil) -> Upwatch.Breadcrumb
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func log(_ message: Swift.String, level: Upwatch.Level, tag: Swift.String?) -> Upwatch.Breadcrumb
+  #endif
+  @objc deinit
+}
+@objc(UWMessage) final public class Message : ObjectiveC.NSObject {
+  @objc final public var formatted: Swift.String
+  @objc final public var template: Swift.String?
+  @objc final public var params: [Swift.String]
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public init(formatted: Swift.String, template: Swift.String? = nil, params: [Swift.String] = [])
+  #endif
+  @objc deinit
+}
+@objc(UWMechanism) final public class Mechanism : ObjectiveC.NSObject {
+  @objc final public var type: Swift.String
+  @objc final public var handled: Swift.Bool
+  @objc final public var data: [Swift.String : Any]
+  @objc public init(type: Swift.String, handled: Swift.Bool, data: [Swift.String : Any] = [:])
+  @objc deinit
+}
+@objc(UWStackFrame) final public class StackFrame : ObjectiveC.NSObject {
+  @objc final public var function: Swift.String
+  @objc final public var package: Swift.String?
+  final public var instructionAddress: Swift.UInt64?
+  final public var symbolAddress: Swift.UInt64?
+  final public var inApp: Swift.Bool?
+  @objc final public var module: Swift.String?
+  @objc final public var filename: Swift.String?
+  final public var lineno: Swift.Int?
+  @objc final public var absPath: Swift.String?
+  final public var colno: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(function: Swift.String, package: Swift.String? = nil, instructionAddress: Swift.UInt64? = nil, symbolAddress: Swift.UInt64? = nil, inApp: Swift.Bool? = nil)
+  #endif
+  @objc deinit
+}
+public enum AddressAdjustment : Swift.String {
+  case allButFirst
+  case all
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+@objc(UWExceptionValue) final public class ExceptionValue : ObjectiveC.NSObject {
+  @objc final public var type: Swift.String
+  @objc final public var value: Swift.String?
+  @objc final public var mechanism: Upwatch.Mechanism?
+  final public var threadId: Swift.UInt64?
+  @objc final public var frames: [Upwatch.StackFrame]
+  final public var framesOmitted: Swift.Int
+  final public var addressAdjustment: Upwatch.AddressAdjustment?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(type: Swift.String, value: Swift.String? = nil, mechanism: Upwatch.Mechanism? = nil, threadId: Swift.UInt64? = nil, frames: [Upwatch.StackFrame] = [], addressAdjustment: Upwatch.AddressAdjustment? = nil)
+  #endif
+  @objc deinit
+}
+@objc(UWThreadInfo) final public class ThreadInfo : ObjectiveC.NSObject {
+  final public var id: Swift.UInt64
+  @objc final public var name: Swift.String?
+  @objc final public var crashed: Swift.Bool
+  @objc final public var current: Swift.Bool
+  @objc final public var main: Swift.Bool
+  @objc final public var frames: [Upwatch.StackFrame]?
+  final public var addressAdjustment: Upwatch.AddressAdjustment?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.UInt64, name: Swift.String? = nil, crashed: Swift.Bool = false, current: Swift.Bool = false, main: Swift.Bool = false, frames: [Upwatch.StackFrame]? = nil)
+  #endif
+  @objc deinit
+}
+@objc(UWDebugImage) final public class DebugImage : ObjectiveC.NSObject {
+  @objc final public var type: Swift.String
+  @objc final public var uuid: Swift.String
+  @objc final public var codeId: Swift.String?
+  @objc final public var codeFile: Swift.String?
+  final public var imageAddress: Swift.UInt64?
+  final public var imageSize: Swift.UInt64?
+  final public var imageVmAddress: Swift.UInt64?
+  @objc final public var arch: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(type: Swift.String, uuid: Swift.String, codeFile: Swift.String? = nil, imageAddress: Swift.UInt64? = nil, imageSize: Swift.UInt64? = nil, imageVmAddress: Swift.UInt64? = nil, arch: Swift.String? = nil)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(type: Swift.String, codeId: Swift.String, codeFile: Swift.String? = nil, imageAddress: Swift.UInt64? = nil, arch: Swift.String? = nil)
+  #endif
+  @objc deinit
+}
+@objc(UWEvent) final public class Event : ObjectiveC.NSObject {
+  @objc final public let eventId: Swift.String
+  @objc final public var timestamp: Foundation.Date
+  @objc final public var platform: Swift.String
+  @objc final public var level: Upwatch.Level
+  @objc final public var installId: Swift.String?
+  @objc(releaseName) final public var release: Swift.String?
+  @objc final public var dist: Swift.String?
+  @objc final public var environment: Swift.String?
+  @objc final public var message: Upwatch.Message?
+  @objc final public var exceptions: [Upwatch.ExceptionValue]
+  @objc final public var threads: [Upwatch.ThreadInfo]
+  @objc final public var breadcrumbs: [Upwatch.Breadcrumb]
+  @objc final public var user: Upwatch.User?
+  @objc final public var tags: [Swift.String : Swift.String]
+  @objc final public var extra: [Swift.String : Any]
+  @objc final public var contexts: [Swift.String : [Swift.String : Any]]
+  @objc final public var fingerprint: [Swift.String]?
+  @objc final public var debugImages: [Upwatch.DebugImage]
+  @objc final public var inAppIncludes: [Swift.String]
+  @objc final public var inAppExcludes: [Swift.String]
+  @objc public init(eventId: Swift.String = Event.newEventId(), timestamp: Foundation.Date = Date())
+  @objc final public var isCrash: Swift.Bool {
+    @objc get
+  }
+  @objc public static func newEventId() -> Swift.String
+  @objc deinit
+}
+@objc(UWHint) final public class Hint : ObjectiveC.NSObject {
+  final public let error: (any Swift.Error)?
+  @objc final public let exception: Foundation.NSException?
+  @objc final public let isFatal: Swift.Bool
+  @objc final public let isFromCrashReport: Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(error: (any Swift.Error)? = nil, exception: Foundation.NSException? = nil, isFatal: Swift.Bool = false, isFromCrashReport: Swift.Bool = false)
+  #endif
+  @objc deinit
+}
+@objc(UWLogLevel) public enum LogLevel : Swift.Int {
+  case debug, info, warning, error
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.Int)
+  #endif
+  public typealias RawValue = Swift.Int
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+public protocol EventProcessor : AnyObject {
+  #if compiler(>=5.3) && $NonescapableTypes
+  func process(_ event: Upwatch.Event, hint: Upwatch.Hint) -> Upwatch.Event?
+  #endif
+}
+public protocol Integration : AnyObject {
+  var name: Swift.String { get }
+  func register(options: Upwatch.UpwatchOptions)
+  func close()
+}
+@_inheritsConvenienceInitializers @objc(UWOptions) public class UpwatchOptions : ObjectiveC.NSObject {
+  @objc public var dsn: Swift.String?
+  @objc public var enabled: Swift.Bool
+  @objc public var debug: Swift.Bool
+  public var logger: (_ level: Upwatch.LogLevel, _ message: Swift.String) -> Swift.Void
+  @objc public var environment: Swift.String?
+  @objc public var releaseName: Swift.String?
+  @objc public var dist: Swift.String?
+  @objc public var sampleRate: Swift.Double
+  @objc public var maxBreadcrumbs: Swift.Int {
+    @objc get
+    @objc set
+  }
+  public var beforeSend: ((Upwatch.Event, Upwatch.Hint) -> Upwatch.Event?)?
+  public var beforeBreadcrumb: ((Upwatch.Breadcrumb) -> Upwatch.Breadcrumb?)?
+  @objc public var attachThreads: Swift.Bool
+  @objc public var requireConsent: Swift.Bool
+  @objc public var inAppInclude: [Swift.String]
+  @objc public var tags: [Swift.String : Swift.String]
+  @objc public var enableRemoteConfig: Swift.Bool
+  @objc public var enableCrashHandler: Swift.Bool
+  @objc public var enableAppLifecycleBreadcrumbs: Swift.Bool
+  @objc public var enableViewControllerBreadcrumbs: Swift.Bool
+  @objc public var enableUserInteractionBreadcrumbs: Swift.Bool
+  @objc public var enableSystemEventBreadcrumbs: Swift.Bool
+  @objc public var enableNetworkBreadcrumbs: Swift.Bool
+  @objc public var enableAutoSessionTracking: Swift.Bool
+  @objc public var sessionTimeout: Swift.Double
+  @objc public var enableAppHangTracking: Swift.Bool
+  @objc public var enableWatchdogTerminationTracking: Swift.Bool
+  public var integrations: [any Upwatch.Integration]
+  @objc public var disabledIntegrations: Swift.Set<Swift.String>
+  @objc public var maxQueueSizeBytes: Swift.Int
+  @objc public var maxQueueAge: Swift.Double
+  @objc public var startupCrashFlushTimeout: Swift.Double
+  @objc public var startupCrashDuration: Swift.Double
+  @objc public var requestTimeout: Swift.Double
+  public func addEventProcessor(_ processor: any Upwatch.EventProcessor)
+  @objc override dynamic public init()
+  @objc deinit
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @objc(Upwatch) final public class UpwatchSDK : ObjectiveC.NSObject {
+  @objc(sdkVersion) public static let version: Swift.String
+  @objc(startWithOptions:) public static func start(options: Upwatch.UpwatchOptions)
+  @objc(startWithConfigureOptions:) public static func start(configure: (Upwatch.UpwatchOptions) -> Swift.Void)
+  @objc public static var isEnabled: Swift.Bool {
+    @objc get
+  }
+  #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  @inline(never) public static func capture(error: any Swift.Error, level: Upwatch.Level = .error) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  @inline(never) public static func capture(exception: Foundation.NSException, level: Upwatch.Level = .error) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  @objc(captureMessage:level:) public static func capture(message: Swift.String, level: Upwatch.Level = .info) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  @objc(captureEvent:) public static func capture(event: Upwatch.Event) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @available(swift, obsoleted: 1)
+  @discardableResult
+  @objc(captureError:) @inline(never) public static func objcCapture(error: Foundation.NSError) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @available(swift, obsoleted: 1)
+  @discardableResult
+  @objc(captureError:level:) @inline(never) public static func objcCapture(error: Foundation.NSError, level: Upwatch.Level) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @available(swift, obsoleted: 1)
+  @discardableResult
+  @objc(captureException:) @inline(never) public static func objcCapture(exception: Foundation.NSException) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @available(swift, obsoleted: 1)
+  @discardableResult
+  @objc(captureMessage:) public static func objcCapture(message: Swift.String) -> Swift.String?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func setUser(_ user: Upwatch.User?)
+  #endif
+  @objc public static func setTag(_ value: Swift.String, forKey key: Swift.String)
+  @objc public static func removeTag(forKey key: Swift.String)
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func setExtra(_ value: Any?, forKey key: Swift.String)
+  #endif
+  @objc public static func removeExtra(forKey key: Swift.String)
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func setContext(_ value: [Swift.String : Any]?, forKey name: Swift.String)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func setFingerprint(_ fingerprint: [Swift.String]?)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static func setScreen(_ name: Swift.String?)
+  #endif
+  @objc public static func addBreadcrumb(_ breadcrumb: Upwatch.Breadcrumb)
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc(addBreadcrumbWithMessage:category:) public static func addBreadcrumb(message: Swift.String, category: Swift.String? = nil)
+  #endif
+  @objc public static func setConsent(_ granted: Swift.Bool)
+  @discardableResult
+  @objc public static func flush(timeout: Foundation.TimeInterval) -> Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  @objc public static var installId: Swift.String? {
+    @objc get
+  }
+  #endif
+  @objc public static func close()
+  @objc deinit
+}
+extension Upwatch.Level : Swift.Equatable {}
+extension Upwatch.Level : Swift.Hashable {}
+extension Upwatch.Level : Swift.RawRepresentable {}
+extension Upwatch.BreadcrumbType : Swift.Equatable {}
+extension Upwatch.BreadcrumbType : Swift.Hashable {}
+extension Upwatch.BreadcrumbType : Swift.RawRepresentable {}
+extension Upwatch.AddressAdjustment : Swift.Equatable {}
+extension Upwatch.AddressAdjustment : Swift.Hashable {}
+extension Upwatch.AddressAdjustment : Swift.RawRepresentable {}
+extension Upwatch.LogLevel : Swift.Equatable {}
+extension Upwatch.LogLevel : Swift.Hashable {}
+extension Upwatch.LogLevel : Swift.RawRepresentable {}

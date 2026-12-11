@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Read by the Upwatch Android SDK: the app uses Flutter and this package version
+             (sdk.packages `pub:upwatch_flutter`, config `framework` / `framework_version`). -->
+        <meta-data
+            android:name="com.vasundharasolutions.upwatch.framework"
+            android:value="flutter" />
+        <meta-data
+            android:name="com.vasundharasolutions.upwatch.framework_version"
+            android:value="0.1.0" />
+    </application>
+</manifest>
