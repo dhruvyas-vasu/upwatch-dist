@@ -1,0 +1,97 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.vasundharasolutions.upwatch",
+    "module": "upwatch-android",
+    "version": "0.4.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-android-0.4.1.aar",
+          "url": "upwatch-android-0.4.1.aar",
+          "size": 79317,
+          "sha512": "3c8b22fd3cb082d24fba86c5f8459835851c67d76e08a4d506d6742c9a43f955936d3faddb19e6854d5d6fd4be7b73ce44b7af0a7f105a44a815e03c9b2c2713",
+          "sha256": "1e6e1290bc266120c3c6785b508eb182e5124a3046cc7ed3b34fc06f687315bd",
+          "sha1": "1c1020d5c9d6701ee0a89a6bc86309c9b2771c16",
+          "md5": "88652b60a1e7fb9b04b14567faaecef2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.startup",
+          "module": "startup-runtime",
+          "version": {
+            "requires": "1.1.1"
+          }
+        },
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-android-0.4.1.aar",
+          "url": "upwatch-android-0.4.1.aar",
+          "size": 79317,
+          "sha512": "3c8b22fd3cb082d24fba86c5f8459835851c67d76e08a4d506d6742c9a43f955936d3faddb19e6854d5d6fd4be7b73ce44b7af0a7f105a44a815e03c9b2c2713",
+          "sha256": "1e6e1290bc266120c3c6785b508eb182e5124a3046cc7ed3b34fc06f687315bd",
+          "sha1": "1c1020d5c9d6701ee0a89a6bc86309c9b2771c16",
+          "md5": "88652b60a1e7fb9b04b14567faaecef2"
+        }
+      ]
+    }
+  ]
+}

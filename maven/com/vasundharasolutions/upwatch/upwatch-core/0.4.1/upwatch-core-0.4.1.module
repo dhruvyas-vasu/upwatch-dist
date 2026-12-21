@@ -1,0 +1,82 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.vasundharasolutions.upwatch",
+    "module": "upwatch-core",
+    "version": "0.4.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-core-0.4.1.jar",
+          "url": "upwatch-core-0.4.1.jar",
+          "size": 216455,
+          "sha512": "1b6fc143830e0a4f0a8f9cb8197c157f9add5cd415e771e200e63d857f6751805718dae79fb907d562a8782c353f863b87ecfeb6654400cce2e4538ea2b4623f",
+          "sha256": "9df9ab4c494a3907afed01f25d4e2767437fb185f4fd49f5181db6a67195df28",
+          "sha1": "3210f960ef035e43315fa3687ac1aa879533655f",
+          "md5": "4e510cbdf06a3efd08b1aba5a47ff49a"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-core-0.4.1.jar",
+          "url": "upwatch-core-0.4.1.jar",
+          "size": 216455,
+          "sha512": "1b6fc143830e0a4f0a8f9cb8197c157f9add5cd415e771e200e63d857f6751805718dae79fb907d562a8782c353f863b87ecfeb6654400cce2e4538ea2b4623f",
+          "sha256": "9df9ab4c494a3907afed01f25d4e2767437fb185f4fd49f5181db6a67195df28",
+          "sha1": "3210f960ef035e43315fa3687ac1aa879533655f",
+          "md5": "4e510cbdf06a3efd08b1aba5a47ff49a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.vasundharasolutions.upwatch",
+    "module": "upwatch-ndk",
+    "version": "0.4.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-ndk-0.4.1.aar",
+          "url": "upwatch-ndk-0.4.1.aar",
+          "size": 102941,
+          "sha512": "60630a9f9e9cde7436d4d3d0177f6d83c7c4536b5851d4291cdb3c26bada7d648494fe3659df9a6bc47f90a7d4432f504313fc06f4e24865d14b0f1502501264",
+          "sha256": "68de52939dc85db06268bf30d0a3706ac79053930657432d6225b463722dbd94",
+          "sha1": "e86e53282b91244eef063383b73eb495a1b23505",
+          "md5": "ed2e853146e274de97bfe5d8642eef2d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.vasundharasolutions.upwatch",
+          "module": "upwatch-core",
+          "version": {
+            "requires": "0.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-ndk-0.4.1.aar",
+          "url": "upwatch-ndk-0.4.1.aar",
+          "size": 102941,
+          "sha512": "60630a9f9e9cde7436d4d3d0177f6d83c7c4536b5851d4291cdb3c26bada7d648494fe3659df9a6bc47f90a7d4432f504313fc06f4e24865d14b0f1502501264",
+          "sha256": "68de52939dc85db06268bf30d0a3706ac79053930657432d6225b463722dbd94",
+          "sha1": "e86e53282b91244eef063383b73eb495a1b23505",
+          "md5": "ed2e853146e274de97bfe5d8642eef2d"
+        }
+      ]
+    }
+  ]
+}
