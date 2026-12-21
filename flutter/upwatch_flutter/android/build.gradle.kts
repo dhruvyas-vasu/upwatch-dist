@@ -1,5 +1,5 @@
 group = "com.vasundharasolutions.upwatch.flutter"
-version = "0.1.0"
+version = "0.1.1"
 
 buildscript {
     val kotlinVersion = "2.4.20"
@@ -91,7 +91,7 @@ kotlin {
 
 dependencies {
     // Keep in step with the native SDK version this package is tested with.
-    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.4.0")
+    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.4.1")
     implementation("com.vasundharasolutions.upwatch:upwatch-ndk:0.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test")

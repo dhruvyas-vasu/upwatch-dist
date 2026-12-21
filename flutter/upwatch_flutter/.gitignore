@@ -31,3 +31,12 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 /build/
 /coverage/
+
+# Secrets and signing material: never commit
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+key.properties

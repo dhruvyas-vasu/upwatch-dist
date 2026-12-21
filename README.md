@@ -23,29 +23,36 @@ pluginManagement {
         gradlePluginPortal()
         google()
         mavenCentral()
-        maven("https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven")
+        // Only Upwatch artifacts come from this repository, and Upwatch artifacts only from it.
+        exclusiveContent {
+            forRepository { maven("https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven") }
+            filter { includeGroup("com.vasundharasolutions.upwatch") }
+        }
     }
 }
 dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven")
+        exclusiveContent {
+            forRepository { maven("https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven") }
+            filter { includeGroup("com.vasundharasolutions.upwatch") }
+        }
     }
 }
 ```
 
 ```kotlin
 // app/build.gradle.kts
-plugins { id("com.vasundharasolutions.upwatch") version "0.2.0" }
-dependencies { implementation("com.vasundharasolutions.upwatch:upwatch-android:0.4.0") }
+plugins { id("com.vasundharasolutions.upwatch") version "0.2.1" }
+dependencies { implementation("com.vasundharasolutions.upwatch:upwatch-android:0.4.1") }
 ```
 
-iOS, Swift Package Manager: `https://github.com/dhruvyas-vasu/upwatch-dist.git`, from `0.4.0`,
+iOS, Swift Package Manager: `https://github.com/dhruvyas-vasu/upwatch-dist.git`, from `0.4.1`,
 product `Upwatch`. CocoaPods:
 
 ```ruby
-pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.0/Upwatch.podspec'
+pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.1/Upwatch.podspec'
 ```
 
 Flutter (`pubspec.yaml`):
@@ -56,13 +63,13 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.1.0
+      ref: upwatch_flutter-v0.1.1
 ```
 
 React Native:
 
 ```sh
-npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.1.0.tgz
+npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.1.1.tgz
 ```
 
 The Flutter and React Native packages bundle the iOS SDK and get the Android SDK from `maven/` here.

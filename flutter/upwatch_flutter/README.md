@@ -1,7 +1,7 @@
 # upwatch_flutter
 
 Upwatch crash and error reporting for Flutter apps on Android and iOS. Status: in development,
-version `0.1.0` (protocol 1.3), not published yet.
+version `0.1.1` (protocol 1.3), not published yet.
 
 A thin layer over the native Upwatch SDKs: the Android SDK (`upwatch-android` 0.3) and the iOS SDK
 (`upwatch-ios` 0.3) start before Flutter, catch native crashes (including the Flutter engine's),
@@ -33,7 +33,7 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.1.0
+      ref: upwatch_flutter-v0.1.1
 ```
 
 1. Add the DSN for each OS.

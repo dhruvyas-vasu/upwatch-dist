@@ -7,6 +7,6 @@
             android:value="flutter" />
         <meta-data
             android:name="com.vasundharasolutions.upwatch.framework_version"
-            android:value="0.1.0" />
+            android:value="0.1.1" />
     </application>
 </manifest>
