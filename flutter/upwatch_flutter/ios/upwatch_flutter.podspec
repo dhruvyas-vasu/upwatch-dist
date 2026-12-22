@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'upwatch_flutter'
-  s.version          = '0.1.1'
+  s.version          = '0.2.0'
   s.summary          = 'Upwatch crash and error reporting for Flutter apps.'
   s.description      = 'Reports Dart errors and native crashes of Flutter apps to Upwatch, through the Upwatch iOS SDK.'
   s.homepage         = 'https://upwatch.vasundharasolutions.com'

@@ -1,9 +1,9 @@
 # upwatch_flutter
 
 Upwatch crash and error reporting for Flutter apps on Android and iOS. Status: in development,
-version `0.1.1` (protocol 1.4), not published yet.
+version `0.2.0` (protocol 1.4), not published yet.
 
-A thin layer over the native Upwatch SDKs: the Android SDK (`upwatch-android` 0.4.1) and the iOS SDK
+A thin layer over the native Upwatch SDKs: the Android SDK (`upwatch-android` 0.5.0) and the iOS SDK
 (`upwatch-ios` 0.4.1) start before Flutter, catch native crashes (including the Flutter engine's),
 track sessions, keep user, tags and breadcrumbs, and send everything. This package adds Dart errors
 and forwards the Dart API to them. A Flutter app is one Upwatch project per OS (`android` and `ios`).
@@ -33,7 +33,7 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.1.1
+      ref: upwatch_flutter-v0.2.0
 ```
 
 1. Add the DSN for each OS.

@@ -9,8 +9,8 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 |---|---|---|---|
 | [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.5.0` | minSdk 21 |
 | [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.1` | iOS 13 |
-| [Flutter](#flutter) | `upwatch_flutter` | `0.1.1` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
-| [React Native](#react-native) | `@upwatch/react-native` | `0.1.1` | React Native 0.82 with the new architecture, Android minSdk 24 |
+| [Flutter](#flutter) | `upwatch_flutter` | `0.2.0` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
+| [React Native](#react-native) | `@upwatch/react-native` | `0.2.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
 
 Contents:
 
@@ -508,7 +508,7 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.1.1
+      ref: upwatch_flutter-v0.2.0
 ```
 
 then `flutter pub get`, and on iOS `cd ios && pod install`. Always pin `ref` to a
@@ -662,7 +662,7 @@ A React Native app reports to **two Upwatch projects**: one Android, one iOS.
 ### 1. Install the package
 
 ```bash
-npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.1.1.tgz
+npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.2.0.tgz
 ```
 
 or `yarn add <same URL>`. The version is in the file name: install another tarball from `npm/` to
@@ -990,12 +990,14 @@ CocoaPods), the package rule (Swift Package Manager), the `ref` tag (Flutter) or
 Each SDK repository has a script that writes its release into a checkout of this repository next to
 it (`../upwatch-dist`). Released versions are never changed: bump the version first.
 
-1. Native SDKs first, under one version:
+1. Native SDKs first (their versions can differ: Android releases on its own when iOS is unchanged):
    - `upwatch-android`: `scripts/publish-dist.sh`
    - `upwatch-ios`: `Scripts/publish-dist.sh`
 
-   Commit here, `git tag <version>`, `git push origin main <version>`.
-2. Then the framework packages (they bundle or point at that native version):
+   Commit here and push. After an iOS release, also `git tag <version>` and push the tag; never tag an
+   Android-only version, because Swift Package Manager reads these tags as iOS releases.
+2. Then the framework packages (Android version in their Gradle file, iOS version in
+   `tool/fetch_native_sdks.sh`):
    - `upwatch-flutter`: `tool/publish_dist.sh`, then commit and `git tag upwatch_flutter-v<version>`
    - `upwatch-react-native`: `tool/publish_dist.sh`, then commit
 

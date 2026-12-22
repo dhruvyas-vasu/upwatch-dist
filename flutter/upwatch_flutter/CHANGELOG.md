@@ -1,3 +1,9 @@
+## 0.2.0
+
+- Android SDK 0.5.0 (the iOS SDK stays 0.4.1).
+- Native crash reporting now uses `upwatch-ndk` 0.5.0; earlier versions stayed on 0.4.0 and missed its
+  security fixes.
+
 ## 0.1.1
 
 - Native Upwatch SDKs 0.4.1 (Android and iOS; protocol 1.4.1): recursive scrubbing, URL query
