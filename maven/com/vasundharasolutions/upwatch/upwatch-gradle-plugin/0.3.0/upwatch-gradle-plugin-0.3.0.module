@@ -1,0 +1,82 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.vasundharasolutions.upwatch",
+    "module": "upwatch-gradle-plugin",
+    "version": "0.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-gradle-plugin-0.3.0.jar",
+          "url": "upwatch-gradle-plugin-0.3.0.jar",
+          "size": 39199,
+          "sha512": "9197ea8be62fca5d56a0f6d626ef3670783024f63a9236f79ae1823afb7854fbd7463af3f46fc4b09ad3d8d212972026d436ea415dbf42d1e82223fccddcf275",
+          "sha256": "0f811191bb53d8a93367a19675d20b38fc74518b65454bab204662767c6e0107",
+          "sha1": "5cd053f46c6fdea1e44691990044fc66f702bd79",
+          "md5": "6e4ccd2b0a6bef84a64a413c00711c68"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "upwatch-gradle-plugin-0.3.0.jar",
+          "url": "upwatch-gradle-plugin-0.3.0.jar",
+          "size": 39199,
+          "sha512": "9197ea8be62fca5d56a0f6d626ef3670783024f63a9236f79ae1823afb7854fbd7463af3f46fc4b09ad3d8d212972026d436ea415dbf42d1e82223fccddcf275",
+          "sha256": "0f811191bb53d8a93367a19675d20b38fc74518b65454bab204662767c6e0107",
+          "sha1": "5cd053f46c6fdea1e44691990044fc66f702bd79",
+          "md5": "6e4ccd2b0a6bef84a64a413c00711c68"
+        }
+      ]
+    }
+  ]
+}

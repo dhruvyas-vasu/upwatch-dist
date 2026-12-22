@@ -7,7 +7,7 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 
 | Platform | Package | Version | Minimum |
 |---|---|---|---|
-| [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.2.1`) | `0.4.1` | minSdk 21 |
+| [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.5.0` | minSdk 21 |
 | [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.1` | iOS 13 |
 | [Flutter](#flutter) | `upwatch_flutter` | `0.1.1` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
 | [React Native](#react-native) | `@upwatch/react-native` | `0.1.1` | React Native 0.82 with the new architecture, Android minSdk 24 |
@@ -139,15 +139,15 @@ In `app/build.gradle.kts`:
 ```kotlin
 plugins {
     id("com.android.application")
-    id("com.vasundharasolutions.upwatch") version "0.2.1"
+    id("com.vasundharasolutions.upwatch") version "0.3.0"
 }
 
 dependencies {
-    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.4.1")
+    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.5.0")
 
     // Optional:
-    implementation("com.vasundharasolutions.upwatch:upwatch-okhttp:0.4.1") // HTTP breadcrumbs for OkHttp
-    implementation("com.vasundharasolutions.upwatch:upwatch-ndk:0.4.1")    // native (C/C++) crashes
+    implementation("com.vasundharasolutions.upwatch:upwatch-okhttp:0.5.0") // HTTP breadcrumbs for OkHttp
+    implementation("com.vasundharasolutions.upwatch:upwatch-ndk:0.5.0")    // native (C/C++) crashes
 }
 
 upwatch {
