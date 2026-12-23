@@ -14,7 +14,7 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 
 Contents:
 
-- [Before you start](#before-you-start): projects, DSNs and upload tokens
+- [Before you start](#before-you-start): project, DSN, upload tokens, staging and production
 - [Android](#android)
 - [iOS](#ios)
 - [Flutter](#flutter)
@@ -28,17 +28,20 @@ Contents:
 
 ## Before you start
 
-### One project per OS
+### One project per app
 
-In the Upwatch panel, a project is either **Android** or **iOS**. Each project has its own DSN:
+Create one project for your app in the Upwatch panel. It has one DSN:
 
 ```
 https://<public-key>@upwatch.vasundharasolutions.com/<project-id>
 ```
 
-A Flutter or React Native app is **two** projects, one Android and one iOS, and the app is set up with
-both DSNs (the Android one in the Android app, the iOS one in the iOS app). The DSN is not a secret:
-it only allows sending events, and it ships inside the app.
+Use the same DSN in the Android app and in the iOS app, whether they are native, Flutter or React
+Native. Every SDK reports its OS, so the panel keeps Android and iOS issues and crash-free rates apart.
+The DSN is not a secret: it only allows sending events, and it ships inside the app.
+
+If you set your app up earlier with one project per OS, it keeps working; you don't have to change
+anything.
 
 ### Upload tokens (for readable stack traces)
 
@@ -64,6 +67,65 @@ platform); the events still arrive, only with unresolved frames until the files 
 Every event carries a **release** (by default `<application id or bundle id>@<version>+<build>`) and
 an **environment** (`production`, `staging`, …). Uploaded debug files are matched to events by
 release and debug ID, so upload them from the same build you ship.
+
+### Staging and production
+
+Use the same project and DSN for all builds, and set the **environment** in your staging build. In the
+panel you can then filter by it. Without a setting, the SDK sends:
+
+| | `development` | `production` |
+|---|---|---|
+| Android | Debuggable builds | All other builds |
+| iOS | Simulator and development-signed builds | All other builds, **including TestFlight and ad hoc** |
+
+So a staging build that testers install reports as `production` until you set its environment. Names can
+have letters, digits, `_`, `.` and `-`, up to 64 characters.
+
+**Android, and the Android side of Flutter and React Native**: with a `staging` product flavor (or build
+type), add `app/src/staging/AndroidManifest.xml` (`android/app/src/staging/…` in Flutter and React
+Native). Gradle merges it into staging builds only. Don't also set the key in the main manifest: two
+different values can fail the build.
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data android:name="com.vasundharasolutions.upwatch.environment" android:value="staging" />
+    </application>
+</manifest>
+```
+
+If you start the SDK in code, set `options.environment` there instead, for example from
+`BuildConfig.FLAVOR`.
+
+**iOS**: in the staging build configuration, add `STAGING` to "Active Compilation Conditions", and where
+you start the SDK:
+
+```swift
+#if STAGING
+options.environment = "staging"
+#endif
+```
+
+**iOS side of Flutter and React Native**: add this to `Info.plist`, and define the build setting
+`UPWATCH_ENVIRONMENT = staging` in the staging build configuration only. Where it is not defined, the
+value is empty and the default applies.
+
+```xml
+<key>UpwatchEnvironment</key>
+<string>$(UPWATCH_ENVIRONMENT)</string>
+```
+
+**Expo**: set the plugin's `environment` option from an environment variable in `app.config.js`, for
+example `environment: process.env.UPWATCH_ENVIRONMENT`.
+
+Also give staging its own application ID / bundle ID (such as `com.example.app.staging`), so that its
+releases are not mixed with the production ones.
+
+Staging and production share issues: a crash that staging already reported is not a new issue when it
+reaches production, and a staging crash can reopen a resolved one. If you don't want that, create a
+second project for staging, and use its DSN in the staging build **and** for that build's uploads. The
+Android Gradle plugin has one `dsn` for all variants, so build staging and production in separate Gradle
+runs, each with its own DSN.
 
 ---
 
@@ -200,11 +262,13 @@ also catches crashes there). In `app/src/main/AndroidManifest.xml`, inside `<app
     android:value="https://<public-key>@upwatch.vasundharasolutions.com/<project-id>" />
 
 <!-- Optional -->
-<meta-data android:name="com.vasundharasolutions.upwatch.environment" android:value="production" />
 <meta-data android:name="com.vasundharasolutions.upwatch.sample_rate" android:value="1.0" />
 <meta-data android:name="com.vasundharasolutions.upwatch.require_consent" android:value="false" />
 <meta-data android:name="com.vasundharasolutions.upwatch.debug" android:value="false" />
 ```
+
+The environment is set the same way, but only in the manifest of the builds that need it: see
+[Staging and production](#staging-and-production).
 
 **Option B: in code**, when you need callbacks such as `beforeSend` or values known only at run
 time:
@@ -217,7 +281,7 @@ class App : Application() {
         super.onCreate()
         UpwatchAndroid.init(this) { options ->
             options.dsn = "https://<public-key>@upwatch.vasundharasolutions.com/<project-id>"
-            options.environment = if (BuildConfig.DEBUG) "development" else "production"
+            // options.environment = "staging"     // default: development in debuggable builds, else production
             options.sampleRate = 1.0               // share of error events sent (0.0–1.0); crashes are always sent
             options.requireConsent = false         // true = send nothing until Upwatch.setConsent(true)
             options.debug = false                  // SDK diagnostics in Logcat
@@ -496,7 +560,7 @@ Requirements: Flutter 3.3 or later (Dart 3.14), Android minSdk 24, iOS 15. The p
 native SDKs: the iOS SDK is inside the package, and the Android SDK comes from this repository's
 Maven folder, which the package adds to your Gradle build by itself.
 
-A Flutter app reports to **two Upwatch projects**: one Android, one iOS.
+Android and iOS report to the same Upwatch project, with the same DSN.
 
 ### 1. Add the package
 
@@ -514,28 +578,28 @@ dependencies:
 then `flutter pub get`, and on iOS `cd ios && pod install`. Always pin `ref` to a
 `upwatch_flutter-v<version>` tag, not to `main`.
 
-### 2. Add the DSNs
+### 2. Add the DSN
 
-Android, `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
+The same DSN goes in both apps. Android, `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 
 ```xml
 <meta-data
     android:name="com.vasundharasolutions.upwatch.dsn"
-    android:value="https://<public-key>@upwatch.vasundharasolutions.com/<android-project-id>" />
+    android:value="https://<public-key>@upwatch.vasundharasolutions.com/<project-id>" />
 ```
 
 iOS, `ios/Runner/Info.plist`:
 
 ```xml
 <key>UpwatchDSN</key>
-<string>https://<public-key>@upwatch.vasundharasolutions.com/<ios-project-id></string>
+<string>https://<public-key>@upwatch.vasundharasolutions.com/<project-id></string>
 ```
 
 Optional settings:
 
 | Android meta-data | iOS `Info.plist` key | |
 |---|---|---|
-| `com.vasundharasolutions.upwatch.environment` | `UpwatchEnvironment` | e.g. `production` |
+| `com.vasundharasolutions.upwatch.environment` | `UpwatchEnvironment` | e.g. `staging`; see [Staging and production](#staging-and-production) |
 | `com.vasundharasolutions.upwatch.sample_rate` | `UpwatchSampleRate` | Share of error events sent, `0`–`1` |
 | `com.vasundharasolutions.upwatch.require_consent` | `UpwatchRequireConsent` | Send nothing until `setConsent(true)` |
 | `com.vasundharasolutions.upwatch.debug` | `UpwatchDebug` | SDK diagnostics in the device log |
@@ -636,7 +700,7 @@ start it yourself in `ios/Runner/AppDelegate.swift`; the plugin then only adds F
 import Upwatch
 
 UpwatchSDK.start { options in
-    options.dsn = "https://<public-key>@upwatch.vasundharasolutions.com/<ios-project-id>"
+    options.dsn = "https://<public-key>@upwatch.vasundharasolutions.com/<project-id>"
 }
 ```
 
@@ -657,7 +721,7 @@ React Native CLI and with Expo (development builds / EAS, not Expo Go). The pack
 native SDKs: the iOS SDK is inside the package, and the Android SDK comes from this repository's
 Maven folder, which the package adds to your Gradle build by itself.
 
-A React Native app reports to **two Upwatch projects**: one Android, one iOS.
+Android and iOS report to the same Upwatch project, with the same DSN.
 
 ### 1. Install the package
 
@@ -677,9 +741,7 @@ Add the config plugin to `app.json` (or `app.config.js`):
   "expo": {
     "plugins": [
       ["@upwatch/react-native", {
-        "androidDsn": "https://<public-key>@upwatch.vasundharasolutions.com/<android-project-id>",
-        "iosDsn": "https://<public-key>@upwatch.vasundharasolutions.com/<ios-project-id>",
-        "environment": "production"
+        "dsn": "https://<public-key>@upwatch.vasundharasolutions.com/<project-id>"
       }]
     ]
   }
@@ -688,9 +750,9 @@ Add the config plugin to `app.json` (or `app.config.js`):
 
 | Option | |
 |---|---|
-| `androidDsn`, `iosDsn` | DSN per OS |
-| `dsn` | One DSN for both OSes (only when one project receives both) |
-| `environment` | `environment` of every event |
+| `dsn` | The project's DSN, for both OSes |
+| `androidDsn`, `iosDsn` | DSN of one OS instead of `dsn`, for apps with one project per OS |
+| `environment` | `environment` of every event; see [Staging and production](#staging-and-production) for the default |
 | `sampleRate` | Share of error events sent, `0`–`1` |
 | `requireConsent` | Send nothing until `setConsent(true)` |
 | `debug` | SDK diagnostics in the device log |
@@ -714,21 +776,21 @@ as an EAS secret or in your CI environment to upload source maps.
 
 ### 2b. React Native CLI
 
-1. Add the DSNs.
+1. Add the DSN, the same one for both OSes.
 
    Android, `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 
    ```xml
    <meta-data
        android:name="com.vasundharasolutions.upwatch.dsn"
-       android:value="https://<public-key>@upwatch.vasundharasolutions.com/<android-project-id>" />
+       android:value="https://<public-key>@upwatch.vasundharasolutions.com/<project-id>" />
    ```
 
    iOS, `ios/<App>/Info.plist`:
 
    ```xml
    <key>UpwatchDSN</key>
-   <string>https://<public-key>@upwatch.vasundharasolutions.com/<ios-project-id></string>
+   <string>https://<public-key>@upwatch.vasundharasolutions.com/<project-id></string>
    ```
 
    The optional keys are the same as for Flutter: Android meta-data
@@ -912,8 +974,10 @@ exporting:
 ```bash
 npx expo export --source-maps
 UPWATCH_AUTH_TOKEN=uwt_… npx --no-install upwatch-react-native upload-expo-export --dir dist \
-  --android-dsn "$UPWATCH_ANDROID_DSN" --ios-dsn "$UPWATCH_IOS_DSN"
+  --android-dsn "$UPWATCH_DSN" --ios-dsn "$UPWATCH_DSN"
 ```
+
+Pass your DSN to both options: up to version 0.2.0 this command has no single `--dsn`.
 
 #### Upload settings
 
@@ -921,7 +985,7 @@ UPWATCH_AUTH_TOKEN=uwt_… npx --no-install upwatch-react-native upload-expo-exp
 |---|---|
 | `UPWATCH_AUTH_TOKEN` | Upload token (required) |
 | `UPWATCH_DSN` | DSN to upload to, instead of the one in the manifest / `Info.plist` |
-| `UPWATCH_ANDROID_DSN`, `UPWATCH_IOS_DSN` | DSNs for `upload-expo-export` |
+| `UPWATCH_ANDROID_DSN`, `UPWATCH_IOS_DSN` | DSNs for `upload-expo-export`, instead of its options |
 | `UPWATCH_RELEASE` | Release name, instead of the one computed from the build |
 | `UPWATCH_SKIP=1` | Skip the upload |
 | `UPWATCH_FAIL_ON_ERROR=1` | Fail the build when the upload fails (default: warning only) |
@@ -958,7 +1022,7 @@ For crashes in native modules on iOS, also upload the app's dSYMs as described f
 | Symptom | What to check |
 |---|---|
 | No events at all | The DSN is in the right place for that OS (manifest meta-data / `Info.plist` / `options.dsn`); turn on `debug` and look for `upwatch` in Logcat / the Xcode console. With `requireConsent`, nothing is sent until `setConsent(true)` |
-| Flutter / RN: "the native SDK is not running" | The DSN is missing for that OS: each OS needs its own DSN |
+| Flutter / RN: "the native SDK is not running" | The DSN is missing for that OS: add it to both `AndroidManifest.xml` and `Info.plist` |
 | Crashes missing on iOS | The app ran under the debugger. Relaunch from the home screen |
 | Crash appears only after relaunch | Expected: crashes are sent on the next launch |
 | Gradle cannot resolve `com.vasundharasolutions.upwatch` | Android apps: the repository is in both `pluginManagement` and `dependencyResolutionManagement`. Flutter / RN apps whose settings set `repositoriesMode` to `FAIL_ON_PROJECT_REPOS` or `PREFER_SETTINGS`: add the repository to `dependencyResolutionManagement` as in [Android step 1](#1-add-the-repository) |
