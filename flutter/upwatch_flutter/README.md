@@ -1,12 +1,13 @@
 # upwatch_flutter
 
 Upwatch crash and error reporting for Flutter apps on Android and iOS. Status: in development,
-version `0.2.0` (protocol 1.4), not published yet.
+version `0.2.1` (protocol 1.4), not published yet.
 
 A thin layer over the native Upwatch SDKs: the Android SDK (`upwatch-android` 0.5.0) and the iOS SDK
-(`upwatch-ios` 0.4.1) start before Flutter, catch native crashes (including the Flutter engine's),
+(`upwatch-ios` 0.4.2) start before Flutter, catch native crashes (including the Flutter engine's),
 track sessions, keep user, tags and breadcrumbs, and send everything. This package adds Dart errors
-and forwards the Dart API to them. A Flutter app is one Upwatch project per OS (`android` and `ios`).
+and forwards the Dart API to them. The Android and the iOS app report to one Upwatch project, with the
+same DSN; Upwatch tells the OS from the SDK.
 
 What it reports, on top of the native SDKs:
 
@@ -33,24 +34,24 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.2.0
+      ref: upwatch_flutter-v0.2.1
 ```
 
-1. Add the DSN for each OS.
+1. Add the DSN, the same one for both OSes.
 
    Android, `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
 
    ```xml
    <meta-data
        android:name="com.vasundharasolutions.upwatch.dsn"
-       android:value="https://<key>@upwatch.vasundharasolutions.com/<android-project-id>" />
+       android:value="https://<key>@upwatch.vasundharasolutions.com/<project-id>" />
    ```
 
    iOS, `ios/Runner/Info.plist`:
 
    ```xml
    <key>UpwatchDSN</key>
-   <string>https://<key>@upwatch.vasundharasolutions.com/<ios-project-id></string>
+   <string>https://<key>@upwatch.vasundharasolutions.com/<project-id></string>
    ```
 
    Optional keys: Android meta-data `com.vasundharasolutions.upwatch.environment`, `…debug`,

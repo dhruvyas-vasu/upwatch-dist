@@ -9,8 +9,8 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 |---|---|---|---|
 | [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.5.0` | minSdk 21 |
 | [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.2` | iOS 13 |
-| [Flutter](#flutter) | `upwatch_flutter` | `0.2.0` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
-| [React Native](#react-native) | `@upwatch/react-native` | `0.2.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
+| [Flutter](#flutter) | `upwatch_flutter` | `0.2.1` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
+| [React Native](#react-native) | `@upwatch/react-native` | `0.3.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
 
 Contents:
 
@@ -572,7 +572,7 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.2.0
+      ref: upwatch_flutter-v0.2.1
 ```
 
 then `flutter pub get`, and on iOS `cd ios && pod install`. Always pin `ref` to a
@@ -726,7 +726,7 @@ Android and iOS report to the same Upwatch project, with the same DSN.
 ### 1. Install the package
 
 ```bash
-npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.2.0.tgz
+npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.3.0.tgz
 ```
 
 or `yarn add <same URL>`. The version is in the file name: install another tarball from `npm/` to
@@ -974,10 +974,10 @@ exporting:
 ```bash
 npx expo export --source-maps
 UPWATCH_AUTH_TOKEN=uwt_… npx --no-install upwatch-react-native upload-expo-export --dir dist \
-  --android-dsn "$UPWATCH_DSN" --ios-dsn "$UPWATCH_DSN"
+  --dsn "$UPWATCH_DSN"
 ```
 
-Pass your DSN to both options: up to version 0.2.0 this command has no single `--dsn`.
+Before version 0.3.0 this command had no `--dsn`: pass your DSN to both `--android-dsn` and `--ios-dsn`.
 
 #### Upload settings
 

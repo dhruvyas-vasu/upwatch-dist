@@ -1,3 +1,9 @@
+## 0.2.1
+
+- iOS SDK 0.4.2 (the Android SDK stays 0.5.0): in stripped release apps, native frames no longer get the
+  name of a different function (often `main`). They are `<unknown>` until Upwatch resolves them with the
+  uploaded dSYM. Crashes without a dSYM can therefore open new issues after the update.
+
 ## 0.2.0
 
 - Android SDK 0.5.0 (the iOS SDK stays 0.4.1).

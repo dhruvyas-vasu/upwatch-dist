@@ -7,7 +7,7 @@ import UIKit
 /// the framework. Forwards the Dart side's calls to the SDK.
 public class UpwatchFlutterPlugin: NSObject, FlutterPlugin, UpwatchHostApi {
     /// Version of upwatch_flutter; `test/version_test.dart` keeps it equal to pubspec.yaml.
-    static let packageVersion = "0.2.0"
+    static let packageVersion = "0.2.1"
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         UpwatchSDK.startForFramework("flutter", version: packageVersion)
