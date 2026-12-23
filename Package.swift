@@ -1,5 +1,5 @@
 // swift-tools-version:5.9
-// Upwatch iOS SDK 0.4.1 as a binary. Written by upwatch-ios/Scripts/publish-dist.sh.
+// Upwatch iOS SDK 0.4.2 as a binary. Written by upwatch-ios/Scripts/publish-dist.sh.
 import PackageDescription
 
 let package = Package(
@@ -11,8 +11,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "Upwatch",
-            url: "https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.1/Upwatch.xcframework.zip",
-            checksum: "a39d7021b5610c0afbfdcaf86aa6afa25b1f450d3ed4789bbe8eae21506331c1"
+            url: "https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.2/Upwatch.xcframework.zip",
+            checksum: "169ff0e2b9798a78e5f60417375892cca9f76f0f21ef7723b2efc12c8c9be7a1"
         ),
     ]
 )

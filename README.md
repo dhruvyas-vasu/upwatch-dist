@@ -8,7 +8,7 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 | Platform | Package | Version | Minimum |
 |---|---|---|---|
 | [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.5.0` | minSdk 21 |
-| [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.1` | iOS 13 |
+| [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.2` | iOS 13 |
 | [Flutter](#flutter) | `upwatch_flutter` | `0.2.0` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
 | [React Native](#react-native) | `@upwatch/react-native` | `0.2.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
 
@@ -375,13 +375,13 @@ Requirements: iOS 13, Xcode 15 or later.
 https://github.com/dhruvyas-vasu/upwatch-dist.git
 ```
 
-choose "Up to Next Major Version" from `0.4.1`, and add the product **Upwatch** to your app target.
+choose "Up to Next Major Version" from `0.4.2`, and add the product **Upwatch** to your app target.
 
 In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/dhruvyas-vasu/upwatch-dist.git", from: "0.4.1"),
+    .package(url: "https://github.com/dhruvyas-vasu/upwatch-dist.git", from: "0.4.2"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "Upwatch", package: "upwatch-dist")]),
@@ -391,7 +391,7 @@ targets: [
 **CocoaPods**, in the `Podfile`:
 
 ```ruby
-pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.1/Upwatch.podspec'
+pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.2/Upwatch.podspec'
 ```
 
 then `pod install`. The version is in the URL: change it to upgrade.
