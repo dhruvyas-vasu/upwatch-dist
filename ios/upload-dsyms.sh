@@ -28,12 +28,12 @@
 #   UPWATCH_FAIL_ON_ERROR  1 = fail the build when an upload fails (default: warn only)
 #   UPWATCH_SKIP           1 = do nothing
 #
-# Each DWARF file is split per architecture and uploaded once per debug ID; files the server
-# already has are skipped.
+# Universal files are split per architecture. Each architecture is uploaded once per debug ID; files
+# the server already has are skipped.
 
 set -o pipefail
 
-VERSION="0.2.1"
+VERSION="0.2.2"
 SDK_HEADER="upwatch.xcode/${VERSION}"
 
 log() { echo "upwatch: $*"; }
@@ -142,21 +142,29 @@ upload_one() { # <single-arch DWARF file> <debug id> <arch> <code file>
     esac
 }
 
+# Is the file a universal binary? Also true with a single architecture: Flutter's App.framework.dSYM.
+is_universal() { # <file>
+    case "$(head -c 4 "$1" | od -An -tx1 | tr -d ' \n')" in
+        cafebabe|cafebabf) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 upload_dwarf() { # <DWARF file>
     local dwarf="$1"
     local code_file
     code_file=$(basename "$dwarf")
     local lines
     lines=$(dwarfdump --uuid "$dwarf" 2>/dev/null) || { fail "not a DWARF file: $dwarf"; return; }
-    local count
-    count=$(printf '%s\n' "$lines" | grep -c '^UUID:')
+    local universal=0
+    if is_universal "$dwarf"; then universal=1; fi
     while read -r _ uuid arch _; do
         [ -n "$uuid" ] || continue
         arch="${arch#(}"; arch="${arch%)}"
         local debug_id
         debug_id=$(echo "$uuid" | tr 'A-F' 'a-f')
         local file="$dwarf"
-        if [ "$count" -gt 1 ]; then
+        if [ "$universal" = "1" ]; then
             file="$TMP/$code_file.$arch"
             lipo -thin "$arch" "$dwarf" -output "$file" 2>/dev/null || { fail "lipo failed for $code_file ($arch)"; continue; }
         fi
