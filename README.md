@@ -7,10 +7,10 @@ SDK source is not here. **Nothing needs a login**: every file is served over pla
 
 | Platform | Package | Version | Minimum |
 |---|---|---|---|
-| [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.5.0` | minSdk 21 |
-| [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.4.2` | iOS 13 |
-| [Flutter](#flutter) | `upwatch_flutter` | `0.2.1` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
-| [React Native](#react-native) | `@upwatch/react-native` | `0.3.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
+| [Android](#android) | `com.vasundharasolutions.upwatch:upwatch-android` (+ Gradle plugin `0.3.0`) | `0.6.0` | minSdk 21 |
+| [iOS](#ios) | `Upwatch` (Swift Package Manager / CocoaPods) | `0.5.0` | iOS 13 |
+| [Flutter](#flutter) | `upwatch_flutter` | `0.3.0` | Flutter 3.3, Dart 3.14, Android minSdk 24, iOS 15 |
+| [React Native](#react-native) | `@upwatch/react-native` | `0.4.0` | React Native 0.82 with the new architecture, Android minSdk 24 |
 
 Contents:
 
@@ -194,6 +194,9 @@ dependencyResolutionManagement {
 
 </details>
 
+**Flutter and React Native projects:** use the blocks under [Flutter](#upwatch-gradle-plugin-android) and
+[React Native](#r8-mapping-and-native-symbols-android) instead; `exclusiveContent` breaks Flutter builds.
+
 ### 2. Add the SDK and the Gradle plugin
 
 In `app/build.gradle.kts`:
@@ -205,11 +208,11 @@ plugins {
 }
 
 dependencies {
-    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.5.0")
+    implementation("com.vasundharasolutions.upwatch:upwatch-android:0.6.0")
 
     // Optional:
-    implementation("com.vasundharasolutions.upwatch:upwatch-okhttp:0.5.0") // HTTP breadcrumbs for OkHttp
-    implementation("com.vasundharasolutions.upwatch:upwatch-ndk:0.5.0")    // native (C/C++) crashes
+    implementation("com.vasundharasolutions.upwatch:upwatch-okhttp:0.6.0") // HTTP breadcrumbs for OkHttp
+    implementation("com.vasundharasolutions.upwatch:upwatch-ndk:0.6.0")    // native (C/C++) crashes
 }
 
 upwatch {
@@ -352,7 +355,9 @@ val client = OkHttpClient.Builder()
 - **How the previous run ended** (Android 11+): low-memory kills while visible, excessive resource
   use, crashes the SDK could not catch.
 - **Native crashes** with `upwatch-ndk` (SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGTRAP, SIGSYS).
-- **Sessions**: one per foreground visit, ending `exited`, `crashed` or `abnormal`.
+- **Sessions**: one per foreground visit, ending `exited`, `crashed` or `abnormal`. Since 0.6.0 a crash while
+  the user opens the app counts too, so expect a lower crash-free rate for versions with such crashes.
+- **Events that cannot be sent** wait on the device and go out when the network is back.
 - **Breadcrumbs**: activities, fragments, foreground/background, taps (view id and class, never
   text), low memory, orientation, connectivity, HTTP (OkHttp interceptor).
 - **Context**: device model, OS, memory, storage, battery, screen, locale, network type, app version.
@@ -375,13 +380,13 @@ Requirements: iOS 13, Xcode 15 or later.
 https://github.com/dhruvyas-vasu/upwatch-dist.git
 ```
 
-choose "Up to Next Major Version" from `0.4.2`, and add the product **Upwatch** to your app target.
+choose "Up to Next Major Version" from `0.5.0`, and add the product **Upwatch** to your app target.
 
 In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/dhruvyas-vasu/upwatch-dist.git", from: "0.4.2"),
+    .package(url: "https://github.com/dhruvyas-vasu/upwatch-dist.git", from: "0.5.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "Upwatch", package: "upwatch-dist")]),
@@ -391,7 +396,7 @@ targets: [
 **CocoaPods**, in the `Podfile`:
 
 ```ruby
-pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.4.2/Upwatch.podspec'
+pod 'Upwatch', :podspec => 'https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/ios/0.5.0/Upwatch.podspec'
 ```
 
 then `pod install`. The version is in the URL: change it to upgrade.
@@ -536,10 +541,12 @@ overrides the release name.
 
 - **Crashes**: fatal signals (SIGSEGV, SIGBUS, SIGABRT, SIGILL, SIGTRAP, SIGFPE, SIGSYS, SIGPIPE),
   uncaught `NSException`s and C++ exceptions; written at crash time, sent on the next launch.
-- **App hangs**: main thread blocked 2 s or more in the foreground.
+- **App hangs**: main thread blocked 2 s or more in the foreground, also while the app starts.
 - **Watchdog terminations**: the system ended the app while it was active (watchdog timeout or
   memory), reported on the next launch.
-- **Sessions**: one per foreground period, ending `exited`, `crashed` or `abnormal`.
+- **Sessions**: one per foreground period, ending `exited`, `crashed` or `abnormal`. Since 0.5.0 a crash while
+  the user opens the app counts too, so expect a lower crash-free rate for versions with such crashes.
+- **Events that cannot be sent** wait on the device and go out when the network is back.
 - **Breadcrumbs**: foreground/background, screens (`viewDidAppear`), control actions (never text),
   `URLSession` requests (method, URL without query, status, duration), memory warnings,
   orientation, connectivity.
@@ -572,7 +579,7 @@ dependencies:
     git:
       url: https://github.com/dhruvyas-vasu/upwatch-dist.git
       path: flutter/upwatch_flutter
-      ref: upwatch_flutter-v0.2.1
+      ref: upwatch_flutter-v0.3.0
 ```
 
 then `flutter pub get`, and on iOS `cd ios && pod install`. Always pin `ref` to a
@@ -603,6 +610,7 @@ Optional settings:
 | `com.vasundharasolutions.upwatch.sample_rate` | `UpwatchSampleRate` | Share of error events sent, `0`–`1` |
 | `com.vasundharasolutions.upwatch.require_consent` | `UpwatchRequireConsent` | Send nothing until `setConsent(true)` |
 | `com.vasundharasolutions.upwatch.debug` | `UpwatchDebug` | SDK diagnostics in the device log |
+| – | `UpwatchInAppInclude`, `UpwatchInAppExclude` | Arrays with names of binaries whose native frames are / are not your code |
 
 The native SDKs start with the app (on Android before `Application.onCreate`, on iOS when the
 Flutter engine starts) and catch native crashes, including the Flutter engine's, ANRs and app hangs.
@@ -635,6 +643,7 @@ Future<void> main() async {
 | `inAppExcludes` | `[]` | Packages that are never your code |
 | `captureFlutterErrors` | `true` | Report `FlutterError.onError` errors |
 | `captureUncaughtErrors` | `true` | Report `PlatformDispatcher.onError` errors |
+| `causeOf` | none | Names the cause of your own exceptions, see [below](#causes-of-your-own-exceptions) |
 | `debug` | `false` | Log what the package does |
 
 If your app uses `runZonedGuarded`, pass the Upwatch handler:
@@ -691,6 +700,68 @@ User, tags, extras, contexts and breadcrumbs set from Dart also apply to native 
 | `zoneErrorHandler`, `watchIsolate(isolate, {name})` | Zones and isolates |
 | `UpwatchNavigatorObserver` | Navigation breadcrumbs and the current screen (named routes) |
 
+### Background isolates
+
+`captureException`, `captureMessage`, breadcrumbs, tags and the rest of the API work in a background
+isolate as soon as it can use platform channels. `Upwatch.init()` is not needed there: the isolate uses the
+main isolate's in-app packages.
+
+```dart
+final token = RootIsolateToken.instance!;
+await Isolate.run(() async {
+  BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+  try {
+    importCatalog();
+  } catch (error, stackTrace) {
+    await Upwatch.captureException(error, stackTrace: stackTrace);
+  }
+});
+```
+
+Call `Upwatch.init(...)` in the isolate only to give it options of its own; `causeOf` is a function and is
+not shared. No error hooks are installed there: uncaught errors of an isolate are reported with
+`Upwatch.watchIsolate`. In the main isolate, calls before `Upwatch.init()` do nothing (debug builds say so once).
+
+### Causes of your own exceptions
+
+Dart has no common way to store the cause of an exception, so tell Upwatch how yours does it:
+
+```dart
+await Upwatch.init(
+  causeOf: (error) => switch (error) {
+    AppException(:final cause?, :final causeStack) => AsyncError(cause, causeStack), // with its stack trace
+    DioException(:final error?) => error,
+    _ => null,
+  },
+);
+```
+
+It is called again for each cause (at most 10 errors). Causes take part in grouping, so errors that get
+a cause open new issues.
+
+### Upwatch Gradle plugin (Android)
+
+Only for apps with minified Kotlin/Java code or their own native libraries: it uploads the R8 mapping
+and the native symbols. In a Flutter project add its repository to `pluginManagement` in
+`android/settings.gradle.kts` like this. Do not use `exclusiveContent`: Flutter plugins bring
+`buildscript` repositories of their own, which Gradle then refuses.
+
+```kotlin
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven("https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven") {
+            content { includeGroup("com.vasundharasolutions.upwatch") }
+        }
+    }
+}
+```
+
+Then add the plugin as in [Android step 2](#2-add-the-sdk-and-the-gradle-plugin), without the SDK
+dependencies. The SDK itself needs no repository: the package adds it.
+
 ### Crashes before Flutter starts (iOS)
 
 On iOS the native SDK starts when the Flutter engine starts. To also catch crashes before that,
@@ -706,10 +777,35 @@ UpwatchSDK.start { options in
 
 ### Obfuscated builds
 
-With `--obfuscate --split-debug-info=<dir>`, Dart stack traces contain only addresses. The SDK sends
-them with the build ID; the backend names the frames from the symbol files in `<dir>`. An upload
-command comes in a later version; until then, keep the `<dir>` of every release build. For the
-native side, upload the iOS app's dSYMs as described for [iOS](#4-upload-dsyms).
+With `--split-debug-info` (which `--obfuscate` needs) Dart stack traces have only addresses. The SDK
+sends them with the build ID, and the backend names the frames with the build's symbol files. Upload
+them after each release build, Android and iOS separately:
+
+```bash
+flutter build appbundle --obfuscate --split-debug-info=build/symbols/android \
+  --extra-gen-snapshot-options=--save-obfuscation-map=build/symbols/android/map.json
+
+UPWATCH_AUTH_TOKEN=uwt_… UPWATCH_DSN=https://… dart run upwatch_flutter:upload_symbols \
+  --symbols=build/symbols/android --obfuscation-map=build/symbols/android/map.json
+```
+
+The obfuscation map restores class names such as `CartException`; without `--obfuscate` leave it out.
+
+| Option | |
+|---|---|
+| `--symbols=<path>` | The `--split-debug-info` directory, or one `.symbols` file |
+| `--obfuscation-map=<file>` | The map of the same build |
+| `--dsn=<dsn>` | Default: `UPWATCH_DSN`, then `upwatch.dsn` in the properties file |
+| `--properties=<file>` | A file with `upwatch.authToken` and `upwatch.dsn`, outside version control |
+| `--release=<release>` | Default: `UPWATCH_RELEASE`. Shown in the panel |
+| `--dry-run` | Only list the files |
+
+The token never goes on the command line. The DSN must use `https`, except for this machine
+(`UPWATCH_ALLOW_INSECURE_UPLOAD=1` overrides). "Already uploaded" is no failure: the Gradle plugin sends
+`libapp.so`, which has the same build ID.
+
+On iOS, upload the app's dSYMs as described for [iOS](#4-upload-dsyms) after this command: the Dart symbols
+have more names than `App.framework.dSYM`, and the first file with an ID is kept.
 
 ---
 
@@ -726,7 +822,7 @@ Android and iOS report to the same Upwatch project, with the same DSN.
 ### 1. Install the package
 
 ```bash
-npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.3.0.tgz
+npm install https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/npm/upwatch-react-native-0.4.0.tgz
 ```
 
 or `yarn add <same URL>`. The version is in the file name: install another tarball from `npm/` to
@@ -812,20 +908,22 @@ as an EAS secret or in your CI environment to upload source maps.
 
 ### 3. Start the JavaScript side
 
-Call `init()` once, as early as possible: in `index.js`, before `AppRegistry.registerComponent`
-(Expo Router: at the top of `app/_layout.tsx`).
+Make this the **first line** of `index.js` (Expo Router: of the file that `main` in `package.json` names):
 
 ```js
 // index.js
+import '@upwatch/react-native/init';
 import { AppRegistry } from 'react-native';
-import * as Upwatch from '@upwatch/react-native';
 import App from './App';
 import { name as appName } from './app.json';
 
-Upwatch.init();
-
 AppRegistry.registerComponent(appName, () => App);
 ```
+
+It has to be an import, not a call: Babel moves every `import` to the top of the file, so an `Upwatch.init()`
+above them would run after `App` has loaded, and errors while it loads would be missed. An import sorter must
+not move the line. To change options, call `Upwatch.init({ … })` anywhere later; it changes only the options
+it is given. Apps that already call `Upwatch.init()` keep working.
 
 Wrap your app in the error boundary to report render errors with React's component stack:
 
@@ -868,8 +966,6 @@ import { useEffect } from 'react';
 import { Stack, useNavigationContainerRef } from 'expo-router';
 import * as Upwatch from '@upwatch/react-native';
 
-Upwatch.init();
-
 export default function RootLayout() {
   const ref = useNavigationContainerRef();
   useEffect(() => Upwatch.trackNavigation(ref), [ref]);
@@ -883,6 +979,7 @@ export default function RootLayout() {
 |---|---|
 | `captureUnhandledErrors` | React Native's global error handler (fatal and non-fatal errors) |
 | `captureUnhandledRejections` | Unhandled promise rejections (Hermes) |
+| `captureJsHangs` | A JavaScript thread that does not react for 5 seconds in the foreground |
 | `consoleBreadcrumbs` | `console.warn` / `console.error` as breadcrumbs |
 | `httpBreadcrumbs` | `fetch` / `XMLHttpRequest` as breadcrumbs (no query strings, bodies or headers) |
 | `symbolicateInDev` | In development builds, resolve frames to source files through Metro before sending |
@@ -978,6 +1075,43 @@ UPWATCH_AUTH_TOKEN=uwt_… npx --no-install upwatch-react-native upload-expo-exp
 ```
 
 Before version 0.3.0 this command had no `--dsn`: pass your DSN to both `--android-dsn` and `--ios-dsn`.
+
+#### R8 mapping and native symbols (Android)
+
+The step above uploads the source map only. Release builds with R8 (`minifyEnabled true`) or with native
+code of their own also need the Upwatch Gradle plugin: without it, Kotlin, Java and C++ frames stay
+unreadable, in native crashes and in errors of native modules. Add its repository to `pluginManagement` in
+`android/settings.gradle`:
+
+```groovy
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven {
+            url = "https://raw.githubusercontent.com/dhruvyas-vasu/upwatch-dist/main/maven"
+            content { includeGroup("com.vasundharasolutions.upwatch") }
+        }
+    }
+}
+```
+
+and the plugin at the very top of `android/app/build.gradle`, before the `apply plugin:` lines:
+
+```groovy
+plugins {
+    id "com.vasundharasolutions.upwatch" version "0.3.0"
+}
+
+upwatch {
+    dsn = "https://<key>@upwatch.vasundharasolutions.com/<project-id>"
+}
+```
+
+Not in the `plugins {}` block of `settings.gradle`: there it fails with a class loader error, because it
+cannot see the Android Gradle plugin. It takes the upload token from the same places as the source map
+step; the token needs the scopes `mappings:write` and `native_symbols:write` too.
 
 #### Upload settings
 

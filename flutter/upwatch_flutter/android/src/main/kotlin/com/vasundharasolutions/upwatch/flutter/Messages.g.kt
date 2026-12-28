@@ -201,7 +201,8 @@ class FlutterError (
 /**
  * One frame of a Dart stack trace (protocol §7.4.4). Symbolic frames have [function],
  * [packageName], [absPath], [filename], [lineno] and [colno]; non-symbolic frames (`--split-debug-info`)
- * have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr].
+ * have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr]. Java frames
+ * of a native stack trace (§27.4) have [platform] `java` and [module].
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
@@ -215,7 +216,13 @@ data class DartFrame (
   val colno: Long? = null,
   val inApp: Boolean? = null,
   /** Hex string, `0x…`. */
-  val instructionAddr: String? = null
+  val instructionAddr: String? = null,
+  /** Java class name. */
+  val module: String? = null,
+  /** Runtime of the frame when it is not Dart: `java`. */
+  val platform: String? = null,
+  /** The runtime printed line 0, a real position in minified builds (§27.1); [lineno] is null. */
+  val linenoZero: Boolean? = null
 )
  {
   companion object {
@@ -228,7 +235,10 @@ data class DartFrame (
       val colno = pigeonVar_list[5] as Long?
       val inApp = pigeonVar_list[6] as Boolean?
       val instructionAddr = pigeonVar_list[7] as String?
-      return DartFrame(function, packageName, absPath, filename, lineno, colno, inApp, instructionAddr)
+      val module = pigeonVar_list[8] as String?
+      val platform = pigeonVar_list[9] as String?
+      val linenoZero = pigeonVar_list[10] as Boolean?
+      return DartFrame(function, packageName, absPath, filename, lineno, colno, inApp, instructionAddr, module, platform, linenoZero)
     }
   }
   fun toList(): List<Any?> {
@@ -241,6 +251,9 @@ data class DartFrame (
       colno,
       inApp,
       instructionAddr,
+      module,
+      platform,
+      linenoZero,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -251,7 +264,7 @@ data class DartFrame (
       return true
     }
     val other = other as DartFrame
-    return MessagesPigeonUtils.deepEquals(this.function, other.function) && MessagesPigeonUtils.deepEquals(this.packageName, other.packageName) && MessagesPigeonUtils.deepEquals(this.absPath, other.absPath) && MessagesPigeonUtils.deepEquals(this.filename, other.filename) && MessagesPigeonUtils.deepEquals(this.lineno, other.lineno) && MessagesPigeonUtils.deepEquals(this.colno, other.colno) && MessagesPigeonUtils.deepEquals(this.inApp, other.inApp) && MessagesPigeonUtils.deepEquals(this.instructionAddr, other.instructionAddr)
+    return MessagesPigeonUtils.deepEquals(this.function, other.function) && MessagesPigeonUtils.deepEquals(this.packageName, other.packageName) && MessagesPigeonUtils.deepEquals(this.absPath, other.absPath) && MessagesPigeonUtils.deepEquals(this.filename, other.filename) && MessagesPigeonUtils.deepEquals(this.lineno, other.lineno) && MessagesPigeonUtils.deepEquals(this.colno, other.colno) && MessagesPigeonUtils.deepEquals(this.inApp, other.inApp) && MessagesPigeonUtils.deepEquals(this.instructionAddr, other.instructionAddr) && MessagesPigeonUtils.deepEquals(this.module, other.module) && MessagesPigeonUtils.deepEquals(this.platform, other.platform) && MessagesPigeonUtils.deepEquals(this.linenoZero, other.linenoZero)
   }
 
   override fun hashCode(): Int {
@@ -264,10 +277,13 @@ data class DartFrame (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.colno)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.inApp)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.instructionAddr)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.module)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.platform)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.linenoZero)
     return result
   }
   override fun toString(): String {
-    return "DartFrame(function=$function, packageName=$packageName, absPath=$absPath, filename=$filename, lineno=$lineno, colno=$colno, inApp=$inApp, instructionAddr=$instructionAddr)"
+    return "DartFrame(function=$function, packageName=$packageName, absPath=$absPath, filename=$filename, lineno=$lineno, colno=$colno, inApp=$inApp, instructionAddr=$instructionAddr, module=$module, platform=$platform, linenoZero=$linenoZero)"
   }
 }
 
@@ -329,9 +345,6 @@ data class DartDebugImage (
 data class DartException (
   val type: String,
   val value: String? = null,
-  val mechanismType: String,
-  val handled: Boolean,
-  val mechanismData: Map<String, Any?>,
   val frames: List<DartFrame>
 )
  {
@@ -339,20 +352,14 @@ data class DartException (
     fun fromList(pigeonVar_list: List<Any?>): DartException {
       val type = pigeonVar_list[0] as String
       val value = pigeonVar_list[1] as String?
-      val mechanismType = pigeonVar_list[2] as String
-      val handled = pigeonVar_list[3] as Boolean
-      val mechanismData = pigeonVar_list[4] as Map<String, Any?>
-      val frames = pigeonVar_list[5] as List<DartFrame>
-      return DartException(type, value, mechanismType, handled, mechanismData, frames)
+      val frames = pigeonVar_list[2] as List<DartFrame>
+      return DartException(type, value, frames)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       type,
       value,
-      mechanismType,
-      handled,
-      mechanismData,
       frames,
     )
   }
@@ -364,21 +371,118 @@ data class DartException (
       return true
     }
     val other = other as DartException
-    return MessagesPigeonUtils.deepEquals(this.type, other.type) && MessagesPigeonUtils.deepEquals(this.value, other.value) && MessagesPigeonUtils.deepEquals(this.mechanismType, other.mechanismType) && MessagesPigeonUtils.deepEquals(this.handled, other.handled) && MessagesPigeonUtils.deepEquals(this.mechanismData, other.mechanismData) && MessagesPigeonUtils.deepEquals(this.frames, other.frames)
+    return MessagesPigeonUtils.deepEquals(this.type, other.type) && MessagesPigeonUtils.deepEquals(this.value, other.value) && MessagesPigeonUtils.deepEquals(this.frames, other.frames)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.type)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.value)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.mechanismType)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.handled)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.mechanismData)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.frames)
     return result
   }
   override fun toString(): String {
-    return "DartException(type=$type, value=$value, mechanismType=$mechanismType, handled=$handled, mechanismData=$mechanismData, frames=$frames)"
+    return "DartException(type=$type, value=$value, frames=$frames)"
+  }
+}
+
+/**
+ * How the event was captured; goes to `exception.values[0]`.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DartMechanism (
+  val type: String,
+  val handled: Boolean,
+  val data: Map<String, Any?>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DartMechanism {
+      val type = pigeonVar_list[0] as String
+      val handled = pigeonVar_list[1] as Boolean
+      val data = pigeonVar_list[2] as Map<String, Any?>
+      return DartMechanism(type, handled, data)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      type,
+      handled,
+      data,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DartMechanism
+    return MessagesPigeonUtils.deepEquals(this.type, other.type) && MessagesPigeonUtils.deepEquals(this.handled, other.handled) && MessagesPigeonUtils.deepEquals(this.data, other.data)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.type)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.handled)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.data)
+    return result
+  }
+  override fun toString(): String {
+    return "DartMechanism(type=$type, handled=$handled, data=$data)"
+  }
+}
+
+/**
+ * An error that belongs to the event but is not in the cause chain (protocol §27.2).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DartRelatedException (
+  /** `aggregate`, `cause` or `suppressed`. */
+  val relation: String,
+  /** Index of the error it belongs to, in [DartEvent.exceptions] followed by [DartEvent.related]. */
+  val parent: Long,
+  val exception: DartException
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DartRelatedException {
+      val relation = pigeonVar_list[0] as String
+      val parent = pigeonVar_list[1] as Long
+      val exception = pigeonVar_list[2] as DartException
+      return DartRelatedException(relation, parent, exception)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      relation,
+      parent,
+      exception,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DartRelatedException
+    return MessagesPigeonUtils.deepEquals(this.relation, other.relation) && MessagesPigeonUtils.deepEquals(this.parent, other.parent) && MessagesPigeonUtils.deepEquals(this.exception, other.exception)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.relation)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.parent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.exception)
+    return result
+  }
+  override fun toString(): String {
+    return "DartRelatedException(relation=$relation, parent=$parent, exception=$exception)"
   }
 }
 
@@ -391,9 +495,15 @@ data class DartEvent (
   /** `fatal`, `error`, `warning`, `info`, `debug`. */
   val level: String,
   val message: String? = null,
-  val exception: DartException? = null,
+  /** The captured error, then its causes (EXC-1). */
+  val exceptions: List<DartException>,
+  val mechanism: DartMechanism? = null,
+  val related: List<DartRelatedException>,
   val debugImage: DartDebugImage? = null,
   val inAppIncludes: List<String>,
+  val inAppExcludes: List<String>,
+  /** Added to the extras of the scope. */
+  val extra: Map<String, Any?>,
   val flutterContext: Map<String, Any?>
 )
  {
@@ -401,20 +511,28 @@ data class DartEvent (
     fun fromList(pigeonVar_list: List<Any?>): DartEvent {
       val level = pigeonVar_list[0] as String
       val message = pigeonVar_list[1] as String?
-      val exception = pigeonVar_list[2] as DartException?
-      val debugImage = pigeonVar_list[3] as DartDebugImage?
-      val inAppIncludes = pigeonVar_list[4] as List<String>
-      val flutterContext = pigeonVar_list[5] as Map<String, Any?>
-      return DartEvent(level, message, exception, debugImage, inAppIncludes, flutterContext)
+      val exceptions = pigeonVar_list[2] as List<DartException>
+      val mechanism = pigeonVar_list[3] as DartMechanism?
+      val related = pigeonVar_list[4] as List<DartRelatedException>
+      val debugImage = pigeonVar_list[5] as DartDebugImage?
+      val inAppIncludes = pigeonVar_list[6] as List<String>
+      val inAppExcludes = pigeonVar_list[7] as List<String>
+      val extra = pigeonVar_list[8] as Map<String, Any?>
+      val flutterContext = pigeonVar_list[9] as Map<String, Any?>
+      return DartEvent(level, message, exceptions, mechanism, related, debugImage, inAppIncludes, inAppExcludes, extra, flutterContext)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       level,
       message,
-      exception,
+      exceptions,
+      mechanism,
+      related,
       debugImage,
       inAppIncludes,
+      inAppExcludes,
+      extra,
       flutterContext,
     )
   }
@@ -426,21 +544,25 @@ data class DartEvent (
       return true
     }
     val other = other as DartEvent
-    return MessagesPigeonUtils.deepEquals(this.level, other.level) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.exception, other.exception) && MessagesPigeonUtils.deepEquals(this.debugImage, other.debugImage) && MessagesPigeonUtils.deepEquals(this.inAppIncludes, other.inAppIncludes) && MessagesPigeonUtils.deepEquals(this.flutterContext, other.flutterContext)
+    return MessagesPigeonUtils.deepEquals(this.level, other.level) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.exceptions, other.exceptions) && MessagesPigeonUtils.deepEquals(this.mechanism, other.mechanism) && MessagesPigeonUtils.deepEquals(this.related, other.related) && MessagesPigeonUtils.deepEquals(this.debugImage, other.debugImage) && MessagesPigeonUtils.deepEquals(this.inAppIncludes, other.inAppIncludes) && MessagesPigeonUtils.deepEquals(this.inAppExcludes, other.inAppExcludes) && MessagesPigeonUtils.deepEquals(this.extra, other.extra) && MessagesPigeonUtils.deepEquals(this.flutterContext, other.flutterContext)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.level)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.exception)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.exceptions)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.mechanism)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.related)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.debugImage)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.inAppIncludes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inAppExcludes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.extra)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.flutterContext)
     return result
   }
   override fun toString(): String {
-    return "DartEvent(level=$level, message=$message, exception=$exception, debugImage=$debugImage, inAppIncludes=$inAppIncludes, flutterContext=$flutterContext)"
+    return "DartEvent(level=$level, message=$message, exceptions=$exceptions, mechanism=$mechanism, related=$related, debugImage=$debugImage, inAppIncludes=$inAppIncludes, inAppExcludes=$inAppExcludes, extra=$extra, flutterContext=$flutterContext)"
   }
 }
 
@@ -550,6 +672,51 @@ data class DartBreadcrumb (
     return "DartBreadcrumb(message=$message, category=$category, type=$type, level=$level, data=$data, timestampMillis=$timestampMillis)"
   }
 }
+
+/**
+ * Options of `Upwatch.init` that background isolates need too.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DartOptions (
+  val inAppIncludes: List<String>,
+  val inAppExcludes: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DartOptions {
+      val inAppIncludes = pigeonVar_list[0] as List<String>
+      val inAppExcludes = pigeonVar_list[1] as List<String>
+      return DartOptions(inAppIncludes, inAppExcludes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      inAppIncludes,
+      inAppExcludes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DartOptions
+    return MessagesPigeonUtils.deepEquals(this.inAppIncludes, other.inAppIncludes) && MessagesPigeonUtils.deepEquals(this.inAppExcludes, other.inAppExcludes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inAppIncludes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inAppExcludes)
+    return result
+  }
+  override fun toString(): String {
+    return "DartOptions(inAppIncludes=$inAppIncludes, inAppExcludes=$inAppExcludes)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -570,17 +737,32 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DartEvent.fromList(it)
+          DartMechanism.fromList(it)
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DartUser.fromList(it)
+          DartRelatedException.fromList(it)
         }
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          DartEvent.fromList(it)
+        }
+      }
+      135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DartUser.fromList(it)
+        }
+      }
+      136.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           DartBreadcrumb.fromList(it)
+        }
+      }
+      137.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DartOptions.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -600,16 +782,28 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is DartEvent -> {
+      is DartMechanism -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is DartUser -> {
+      is DartRelatedException -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is DartBreadcrumb -> {
+      is DartEvent -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is DartUser -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is DartBreadcrumb -> {
+        stream.write(136)
+        writeValue(stream, value.toList())
+      }
+      is DartOptions -> {
+        stream.write(137)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -624,6 +818,10 @@ interface UpwatchHostApi {
   fun isEnabled(): Boolean
   /** Whether `disabled_integrations` (local or remote) leaves [name] on. */
   fun isIntegrationEnabled(name: String): Boolean
+  /** Keeps the main isolate's options for [dartOptions]. */
+  fun setDartOptions(options: DartOptions)
+  /** What [setDartOptions] got, or null when no isolate has called `Upwatch.init`. */
+  fun dartOptions(): DartOptions?
   /** Lists a Dart hook in `sdk.integrations`. */
   fun addExternalIntegration(name: String)
   /** Returns the event id, or null when the event was dropped. */
@@ -673,6 +871,39 @@ interface UpwatchHostApi {
             val nameArg = args[0] as String
             val wrapped: List<Any?> = try {
               listOf(api.isIntegrationEnabled(nameArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.setDartOptions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val optionsArg = args[0] as DartOptions
+            val wrapped: List<Any?> = try {
+              api.setDartOptions(optionsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.dartOptions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.dartOptions())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

@@ -99,7 +99,8 @@ int _deepHash(Object? value) {
 
 /// One frame of a Dart stack trace (protocol §7.4.4). Symbolic frames have [function],
 /// [packageName], [absPath], [filename], [lineno] and [colno]; non-symbolic frames (`--split-debug-info`)
-/// have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr].
+/// have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr]. Java frames
+/// of a native stack trace (§27.4) have [platform] `java` and [module].
 class DartFrame {
   DartFrame({
     required this.function,
@@ -110,6 +111,9 @@ class DartFrame {
     this.colno,
     this.inApp,
     this.instructionAddr,
+    this.module,
+    this.platform,
+    this.linenoZero,
   });
 
   String function;
@@ -130,6 +134,15 @@ class DartFrame {
   /// Hex string, `0x…`.
   String? instructionAddr;
 
+  /// Java class name.
+  String? module;
+
+  /// Runtime of the frame when it is not Dart: `java`.
+  String? platform;
+
+  /// The runtime printed line 0, a real position in minified builds (§27.1); [lineno] is null.
+  bool? linenoZero;
+
   List<Object?> _toList() {
     return <Object?>[
       function,
@@ -140,6 +153,9 @@ class DartFrame {
       colno,
       inApp,
       instructionAddr,
+      module,
+      platform,
+      linenoZero,
     ];
   }
 
@@ -157,6 +173,9 @@ class DartFrame {
       colno: result[5] as int?,
       inApp: result[6] as bool?,
       instructionAddr: result[7] as String?,
+      module: result[8] as String?,
+      platform: result[9] as String?,
+      linenoZero: result[10] as bool?,
     );
   }
 
@@ -169,7 +188,7 @@ class DartFrame {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(function, other.function) && _deepEquals(packageName, other.packageName) && _deepEquals(absPath, other.absPath) && _deepEquals(filename, other.filename) && _deepEquals(lineno, other.lineno) && _deepEquals(colno, other.colno) && _deepEquals(inApp, other.inApp) && _deepEquals(instructionAddr, other.instructionAddr);
+    return _deepEquals(function, other.function) && _deepEquals(packageName, other.packageName) && _deepEquals(absPath, other.absPath) && _deepEquals(filename, other.filename) && _deepEquals(lineno, other.lineno) && _deepEquals(colno, other.colno) && _deepEquals(inApp, other.inApp) && _deepEquals(instructionAddr, other.instructionAddr) && _deepEquals(module, other.module) && _deepEquals(platform, other.platform) && _deepEquals(linenoZero, other.linenoZero);
   }
 
   @override
@@ -178,7 +197,7 @@ class DartFrame {
 
   @override
   String toString() {
-    return 'DartFrame(function: $function, packageName: $packageName, absPath: $absPath, filename: $filename, lineno: $lineno, colno: $colno, inApp: $inApp, instructionAddr: $instructionAddr)';
+    return 'DartFrame(function: $function, packageName: $packageName, absPath: $absPath, filename: $filename, lineno: $lineno, colno: $colno, inApp: $inApp, instructionAddr: $instructionAddr, module: $module, platform: $platform, linenoZero: $linenoZero)';
   }
 }
 
@@ -248,9 +267,6 @@ class DartException {
   DartException({
     required this.type,
     this.value,
-    required this.mechanismType,
-    required this.handled,
-    required this.mechanismData,
     required this.frames,
   });
 
@@ -258,21 +274,12 @@ class DartException {
 
   String? value;
 
-  String mechanismType;
-
-  bool handled;
-
-  Map<String, Object?> mechanismData;
-
   List<DartFrame> frames;
 
   List<Object?> _toList() {
     return <Object?>[
       type,
       value,
-      mechanismType,
-      handled,
-      mechanismData,
       frames,
     ];
   }
@@ -285,10 +292,7 @@ class DartException {
     return DartException(
       type: result[0]! as String,
       value: result[1] as String?,
-      mechanismType: result[2]! as String,
-      handled: result[3]! as bool,
-      mechanismData: (result[4]! as Map<Object?, Object?>).cast<String, Object?>(),
-      frames: (result[5]! as List<Object?>).cast<DartFrame>(),
+      frames: (result[2]! as List<Object?>).cast<DartFrame>(),
     );
   }
 
@@ -301,7 +305,7 @@ class DartException {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(type, other.type) && _deepEquals(value, other.value) && _deepEquals(mechanismType, other.mechanismType) && _deepEquals(handled, other.handled) && _deepEquals(mechanismData, other.mechanismData) && _deepEquals(frames, other.frames);
+    return _deepEquals(type, other.type) && _deepEquals(value, other.value) && _deepEquals(frames, other.frames);
   }
 
   @override
@@ -310,7 +314,121 @@ class DartException {
 
   @override
   String toString() {
-    return 'DartException(type: $type, value: $value, mechanismType: $mechanismType, handled: $handled, mechanismData: $mechanismData, frames: $frames)';
+    return 'DartException(type: $type, value: $value, frames: $frames)';
+  }
+}
+
+/// How the event was captured; goes to `exception.values[0]`.
+class DartMechanism {
+  DartMechanism({
+    required this.type,
+    required this.handled,
+    required this.data,
+  });
+
+  String type;
+
+  bool handled;
+
+  Map<String, Object?> data;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      type,
+      handled,
+      data,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static DartMechanism decode(Object result) {
+    result as List<Object?>;
+    return DartMechanism(
+      type: result[0]! as String,
+      handled: result[1]! as bool,
+      data: (result[2]! as Map<Object?, Object?>).cast<String, Object?>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DartMechanism || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(type, other.type) && _deepEquals(handled, other.handled) && _deepEquals(data, other.data);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DartMechanism(type: $type, handled: $handled, data: $data)';
+  }
+}
+
+/// An error that belongs to the event but is not in the cause chain (protocol §27.2).
+class DartRelatedException {
+  DartRelatedException({
+    required this.relation,
+    required this.parent,
+    required this.exception,
+  });
+
+  /// `aggregate`, `cause` or `suppressed`.
+  String relation;
+
+  /// Index of the error it belongs to, in [DartEvent.exceptions] followed by [DartEvent.related].
+  int parent;
+
+  DartException exception;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      relation,
+      parent,
+      exception,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static DartRelatedException decode(Object result) {
+    result as List<Object?>;
+    return DartRelatedException(
+      relation: result[0]! as String,
+      parent: result[1]! as int,
+      exception: result[2]! as DartException,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DartRelatedException || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(relation, other.relation) && _deepEquals(parent, other.parent) && _deepEquals(exception, other.exception);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DartRelatedException(relation: $relation, parent: $parent, exception: $exception)';
   }
 }
 
@@ -319,9 +437,13 @@ class DartEvent {
   DartEvent({
     required this.level,
     this.message,
-    this.exception,
+    required this.exceptions,
+    this.mechanism,
+    required this.related,
     this.debugImage,
     required this.inAppIncludes,
+    required this.inAppExcludes,
+    required this.extra,
     required this.flutterContext,
   });
 
@@ -330,11 +452,21 @@ class DartEvent {
 
   String? message;
 
-  DartException? exception;
+  /// The captured error, then its causes (EXC-1).
+  List<DartException> exceptions;
+
+  DartMechanism? mechanism;
+
+  List<DartRelatedException> related;
 
   DartDebugImage? debugImage;
 
   List<String> inAppIncludes;
+
+  List<String> inAppExcludes;
+
+  /// Added to the extras of the scope.
+  Map<String, Object?> extra;
 
   Map<String, Object?> flutterContext;
 
@@ -342,9 +474,13 @@ class DartEvent {
     return <Object?>[
       level,
       message,
-      exception,
+      exceptions,
+      mechanism,
+      related,
       debugImage,
       inAppIncludes,
+      inAppExcludes,
+      extra,
       flutterContext,
     ];
   }
@@ -357,10 +493,14 @@ class DartEvent {
     return DartEvent(
       level: result[0]! as String,
       message: result[1] as String?,
-      exception: result[2] as DartException?,
-      debugImage: result[3] as DartDebugImage?,
-      inAppIncludes: (result[4]! as List<Object?>).cast<String>(),
-      flutterContext: (result[5]! as Map<Object?, Object?>).cast<String, Object?>(),
+      exceptions: (result[2]! as List<Object?>).cast<DartException>(),
+      mechanism: result[3] as DartMechanism?,
+      related: (result[4]! as List<Object?>).cast<DartRelatedException>(),
+      debugImage: result[5] as DartDebugImage?,
+      inAppIncludes: (result[6]! as List<Object?>).cast<String>(),
+      inAppExcludes: (result[7]! as List<Object?>).cast<String>(),
+      extra: (result[8]! as Map<Object?, Object?>).cast<String, Object?>(),
+      flutterContext: (result[9]! as Map<Object?, Object?>).cast<String, Object?>(),
     );
   }
 
@@ -373,7 +513,7 @@ class DartEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(level, other.level) && _deepEquals(message, other.message) && _deepEquals(exception, other.exception) && _deepEquals(debugImage, other.debugImage) && _deepEquals(inAppIncludes, other.inAppIncludes) && _deepEquals(flutterContext, other.flutterContext);
+    return _deepEquals(level, other.level) && _deepEquals(message, other.message) && _deepEquals(exceptions, other.exceptions) && _deepEquals(mechanism, other.mechanism) && _deepEquals(related, other.related) && _deepEquals(debugImage, other.debugImage) && _deepEquals(inAppIncludes, other.inAppIncludes) && _deepEquals(inAppExcludes, other.inAppExcludes) && _deepEquals(extra, other.extra) && _deepEquals(flutterContext, other.flutterContext);
   }
 
   @override
@@ -382,7 +522,7 @@ class DartEvent {
 
   @override
   String toString() {
-    return 'DartEvent(level: $level, message: $message, exception: $exception, debugImage: $debugImage, inAppIncludes: $inAppIncludes, flutterContext: $flutterContext)';
+    return 'DartEvent(level: $level, message: $message, exceptions: $exceptions, mechanism: $mechanism, related: $related, debugImage: $debugImage, inAppIncludes: $inAppIncludes, inAppExcludes: $inAppExcludes, extra: $extra, flutterContext: $flutterContext)';
   }
 }
 
@@ -517,6 +657,57 @@ class DartBreadcrumb {
   }
 }
 
+/// Options of `Upwatch.init` that background isolates need too.
+class DartOptions {
+  DartOptions({
+    required this.inAppIncludes,
+    required this.inAppExcludes,
+  });
+
+  List<String> inAppIncludes;
+
+  List<String> inAppExcludes;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      inAppIncludes,
+      inAppExcludes,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static DartOptions decode(Object result) {
+    result as List<Object?>;
+    return DartOptions(
+      inAppIncludes: (result[0]! as List<Object?>).cast<String>(),
+      inAppExcludes: (result[1]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DartOptions || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(inAppIncludes, other.inAppIncludes) && _deepEquals(inAppExcludes, other.inAppExcludes);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DartOptions(inAppIncludes: $inAppIncludes, inAppExcludes: $inAppExcludes)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -534,14 +725,23 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is DartException) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is DartEvent) {
+    }    else if (value is DartMechanism) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is DartUser) {
+    }    else if (value is DartRelatedException) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is DartBreadcrumb) {
+    }    else if (value is DartEvent) {
       buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    }    else if (value is DartUser) {
+      buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    }    else if (value is DartBreadcrumb) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
+    }    else if (value is DartOptions) {
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -558,11 +758,17 @@ class _PigeonCodec extends StandardMessageCodec {
       case 131:
         return DartException.decode(readValue(buffer)!);
       case 132:
-        return DartEvent.decode(readValue(buffer)!);
+        return DartMechanism.decode(readValue(buffer)!);
       case 133:
-        return DartUser.decode(readValue(buffer)!);
+        return DartRelatedException.decode(readValue(buffer)!);
       case 134:
+        return DartEvent.decode(readValue(buffer)!);
+      case 135:
+        return DartUser.decode(readValue(buffer)!);
+      case 136:
         return DartBreadcrumb.decode(readValue(buffer)!);
+      case 137:
+        return DartOptions.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -622,6 +828,43 @@ class UpwatchHostApi {
     )
     ;
     return pigeonVar_replyValue! as bool;
+  }
+
+  /// Keeps the main isolate's options for [dartOptions].
+  Future<void> setDartOptions(DartOptions options) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.setDartOptions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[options]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// What [setDartOptions] got, or null when no isolate has called `Upwatch.init`.
+  Future<DartOptions?> dartOptions() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.dartOptions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as DartOptions?;
   }
 
   /// Lists a Dart hook in `sdk.integrations`.

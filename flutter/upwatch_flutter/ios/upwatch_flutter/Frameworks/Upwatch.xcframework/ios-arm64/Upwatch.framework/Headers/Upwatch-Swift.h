@@ -353,6 +353,7 @@ SWIFT_CLASS_NAMED("DebugImage")
 
 @class UWMessage;
 @class UWExceptionValue;
+@class UWRelatedException;
 @class UWThreadInfo;
 @class UWUser;
 /// One crash, handled error or message. Can be inspected and changed in
@@ -369,6 +370,8 @@ SWIFT_CLASS_NAMED("Event")
 @property (nonatomic, copy) NSString * _Nullable environment;
 @property (nonatomic, strong) UWMessage * _Nullable message;
 @property (nonatomic, copy) NSArray<UWExceptionValue *> * _Nonnull exceptions;
+/// (1.6) Errors that are not causes: at most 10 are sent.
+@property (nonatomic, copy) NSArray<UWRelatedException *> * _Nonnull related;
 @property (nonatomic, copy) NSArray<UWThreadInfo *> * _Nonnull threads;
 @property (nonatomic, copy) NSArray<UWBreadcrumb *> * _Nonnull breadcrumbs;
 @property (nonatomic, strong) UWUser * _Nullable user;
@@ -455,6 +458,22 @@ SWIFT_CLASS_NAMED("Message")
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 @end
 
+/// (1.6) An error that belongs to the event but is not a cause in the chain <code>Event/exceptions</code> (§27.2):
+/// one of several errors that happened together, or the cause of another related error. Related errors
+/// do not take part in grouping.
+SWIFT_CLASS_NAMED("RelatedException")
+@interface UWRelatedException : NSObject
+/// <code>aggregate</code> (one of several errors), <code>suppressed</code> or <code>cause</code> (the cause of another related error).
+@property (nonatomic, copy) NSString * _Nonnull relation;
+/// Index of the error it belongs to, in the list <code>Event/exceptions</code> followed by <code>Event/related</code>.
+@property (nonatomic) NSInteger parent;
+/// Its mechanism is not sent.
+@property (nonatomic, strong) UWExceptionValue * _Nonnull exception;
+- (nonnull instancetype)initWithRelation:(NSString * _Nonnull)relation parent:(NSInteger)parent exception:(UWExceptionValue * _Nonnull)exception OBJC_DESIGNATED_INITIALIZER;
+- (nonnull instancetype)init SWIFT_UNAVAILABLE;
++ (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
+@end
+
 /// One stack frame. <code>frames[0]</code> of a stack trace is the innermost frame.
 /// iOS frames are native: they have <code>instructionAddress</code> and <code>package</code> (the binary), and the
 /// backend resolves file and line from the uploaded dSYM.
@@ -469,6 +488,9 @@ SWIFT_CLASS_NAMED("StackFrame")
 @property (nonatomic, copy) NSString * _Nullable filename;
 /// (1.3) Dart library URI, e.g. <code>package:shop/cart/cart_model.dart</code> (Flutter).
 @property (nonatomic, copy) NSString * _Nullable absPath;
+/// (1.6) Runtime of this frame when it differs from the event’s <code>Event/platform</code> (§27.4), e.g. <code>cocoa</code>
+/// for the native frames of a JavaScript error.
+@property (nonatomic, copy) NSString * _Nullable platform;
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
 @end
@@ -510,9 +532,13 @@ SWIFT_CLASS_NAMED("UpwatchOptions")
 /// When <code>true</code>, events are stored on the device but not sent until <code>UpwatchSDK/setConsent(_:)</code>
 /// is called with <code>true</code>. <code>false</code> deletes stored events and stops capturing.
 @property (nonatomic) BOOL requireConsent;
-/// Names of binaries whose frames are your code (<code>in_app</code>), e.g. an embedded framework of your
-/// own. The app’s main executable is always included.
+/// Names of binaries whose frames are your code (<code>in_app</code>), in addition to the default: every binary
+/// inside the app’s bundle (the main executable, embedded frameworks, a Flutter app’s <code>App</code>) except
+/// known engines (Flutter, Hermes, React Native, the Swift runtime, Upwatch itself).
 @property (nonatomic, copy) NSArray<NSString *> * _Nonnull inAppInclude;
+/// (0.5) Names of binaries whose frames are not your code, e.g. the embedded framework of a third
+/// party (<code>["PayKit"]</code>). Wins over <code>inAppInclude</code>.
+@property (nonatomic, copy) NSArray<NSString *> * _Nonnull inAppExclude;
 /// Tags added to every event.
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> * _Nonnull tags;
 /// Fetch the remote config (kill switch, sampling) from Upwatch.
@@ -581,7 +607,7 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) BOOL isEnabled;)
 + (BOOL)isEnabled SWIFT_WARN_UNUSED_RESULT;
 /// Reports a message. Returns the event id, or <code>nil</code> if it was not stored.
 + (NSString * _Nullable)captureMessage:(NSString * _Nonnull)message level:(enum UWLevel)level;
-/// Reports a fully built event.
+/// Reports a fully built event. It is on disk when this returns.
 + (NSString * _Nullable)captureEvent:(UWEvent * _Nonnull)event;
 + (NSString * _Nullable)captureError:(NSError * _Nonnull)error;
 + (NSString * _Nullable)captureError:(NSError * _Nonnull)error level:(enum UWLevel)level;

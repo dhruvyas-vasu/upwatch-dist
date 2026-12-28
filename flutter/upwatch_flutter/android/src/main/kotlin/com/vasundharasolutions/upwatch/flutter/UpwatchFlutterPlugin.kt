@@ -26,8 +26,15 @@ class UpwatchFlutterPlugin : FlutterPlugin, UpwatchHostApi {
 
     override fun isIntegrationEnabled(name: String): Boolean = Upwatch.isIntegrationEnabled(name)
 
+    override fun setDartOptions(options: DartOptions) {
+        dartOptions = options
+    }
+
+    override fun dartOptions(): DartOptions? = dartOptions
+
     override fun addExternalIntegration(name: String) = Upwatch.addExternalIntegration(name)
 
+    // Upwatch.captureEvent returns when the event is on disk, so the Dart future completes after that.
     override fun captureEvent(event: DartEvent): String? = Upwatch.captureEvent(DartEvents.event(event))
 
     override fun setUser(user: DartUser?) = Upwatch.setUser(user?.let(DartEvents::user))
@@ -53,4 +60,10 @@ class UpwatchFlutterPlugin : FlutterPlugin, UpwatchHostApi {
         withContext(Dispatchers.IO) { Upwatch.flush(timeoutMillis) }
 
     override fun installId(): String? = Upwatch.installId()
+
+    private companion object {
+        /** From the last `Upwatch.init`; the isolates of every engine share the process. */
+        @Volatile
+        var dartOptions: DartOptions? = null
+    }
 }

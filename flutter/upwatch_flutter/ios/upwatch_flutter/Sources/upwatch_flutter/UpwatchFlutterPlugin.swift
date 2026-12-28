@@ -7,12 +7,34 @@ import UIKit
 /// the framework. Forwards the Dart side's calls to the SDK.
 public class UpwatchFlutterPlugin: NSObject, FlutterPlugin, UpwatchHostApi {
     /// Version of upwatch_flutter; `test/version_test.dart` keeps it equal to pubspec.yaml.
-    static let packageVersion = "0.2.1"
+    static let packageVersion = "0.3.0"
 
     public static func register(with registrar: FlutterPluginRegistrar) {
-        UpwatchSDK.startForFramework("flutter", version: packageVersion)
+        UpwatchSDK.startForFramework("flutter", version: packageVersion) { options in
+            // Images of native crash frames; `inAppPackages` in Dart is only for Dart packages.
+            options.inAppInclude += Self.names("UpwatchInAppInclude")
+            options.inAppExclude += Self.names("UpwatchInAppExclude")
+        }
         UpwatchHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: UpwatchFlutterPlugin())
     }
+
+    /// An Info.plist array of image names (`shop_engine`), or one string with commas.
+    private static func names(_ key: String) -> [String] {
+        switch Bundle.main.object(forInfoDictionaryKey: key) {
+        case let list as [String]: return list
+        case let text as String:
+            return text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        default: return []
+        }
+    }
+
+    /// From the last `Upwatch.init`; the isolates of every engine share the process. Host API calls
+    /// arrive on the main thread.
+    private static var options: DartOptions?
+
+    func setDartOptions(options: DartOptions) throws { Self.options = options }
+
+    func dartOptions() throws -> DartOptions? { Self.options }
 
     func isEnabled() throws -> Bool { UpwatchSDK.isEnabled }
 
@@ -20,6 +42,7 @@ public class UpwatchFlutterPlugin: NSObject, FlutterPlugin, UpwatchHostApi {
 
     func addExternalIntegration(name: String) throws { UpwatchSDK.addExternalIntegration(name) }
 
+    /// `UpwatchSDK.capture(event:)` returns when the event is on disk, so the Dart future completes after that.
     func captureEvent(event: DartEvent) throws -> String? { UpwatchSDK.capture(event: DartEvents.event(event)) }
 
     func setUser(user: DartUser?) throws {
@@ -79,29 +102,37 @@ enum DartEvents {
         event.platform = "dart"
         event.level = level(d.level)
         if let message = d.message { event.message = Message(formatted: message) }
-        if let x = d.exception {
-            let frames: [StackFrame] = x.frames.map { f in
-                let frame = StackFrame(function: f.function, package: f.packageName,
-                                       instructionAddress: address(f.instructionAddr), inApp: f.inApp)
-                frame.absPath = f.absPath
-                frame.filename = f.filename
-                frame.lineno = f.lineno.map { Int($0) }
-                frame.colno = f.colno.map { Int($0) }
-                return frame
-            }
-            event.exceptions = [ExceptionValue(type: x.type, value: x.value,
-                                               mechanism: Mechanism(type: x.mechanismType, handled: x.handled,
-                                                                    data: map(x.mechanismData)),
-                                               frames: frames)]
+        event.exceptions = d.exceptions.map(exception)
+        if let m = d.mechanism {
+            event.exceptions.first?.mechanism = Mechanism(type: m.type, handled: m.handled, data: map(m.data))
+        }
+        event.related = d.related.map {
+            RelatedException(relation: $0.relation, parent: Int($0.parent), exception: exception($0.exception))
         }
         if let i = d.debugImage {
             event.debugImages = [DebugImage(type: "dart_symbols", codeId: i.codeId, codeFile: i.codeFile,
                                             imageAddress: address(i.imageAddr), arch: i.arch)]
         }
         event.inAppIncludes = d.inAppIncludes
+        event.inAppExcludes = d.inAppExcludes
+        event.extra = map(d.extra)
         let flutter = map(d.flutterContext)
         if !flutter.isEmpty { event.contexts["flutter"] = flutter }
         return event
+    }
+
+    private static func exception(_ x: DartException) -> ExceptionValue {
+        ExceptionValue(type: x.type, value: x.value, frames: x.frames.map { f in
+            let frame = StackFrame(function: f.function, package: f.packageName,
+                                   instructionAddress: address(f.instructionAddr), inApp: f.inApp)
+            frame.module = f.module
+            frame.platform = f.platform
+            frame.absPath = f.absPath
+            frame.filename = f.filename
+            frame.lineno = f.lineno.map { Int($0) }
+            frame.colno = f.colno.map { Int($0) }
+            return frame
+        })
     }
 
     static func breadcrumb(_ b: DartBreadcrumb) -> Breadcrumb {

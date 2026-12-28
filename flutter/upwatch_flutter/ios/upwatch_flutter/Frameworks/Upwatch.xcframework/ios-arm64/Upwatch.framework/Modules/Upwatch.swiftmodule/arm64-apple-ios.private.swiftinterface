@@ -25,6 +25,10 @@ import _SwiftConcurrencyShims
   #endif
   @_spi(Hybrid) public static func addExternalIntegration(_ name: Swift.String)
   #if compiler(>=5.3) && $NonescapableTypes
+  @_spi(Hybrid) public static func addEventProcessor(_ process: @escaping (Upwatch.Event) -> Upwatch.Event?)
+  #endif
+  @_spi(Hybrid) public static func nativeFrames(returnAddresses: [Swift.UInt64]) -> (frames: [Upwatch.StackFrame], images: [Upwatch.DebugImage])
+  #if compiler(>=5.3) && $NonescapableTypes
   @_spi(Hybrid) @discardableResult
   public static func captureFrameworkFatal(_ event: Upwatch.Event, nativeExceptionPrefixes: [Swift.String]) -> Swift.String?
   #endif
@@ -79,12 +83,30 @@ import _SwiftConcurrencyShims
   @objc deinit
 }
 @objc(UWBreadcrumb) final public class Breadcrumb : ObjectiveC.NSObject {
-  @objc final public var message: Swift.String?
-  @objc final public var category: Swift.String?
-  @objc final public var type: Upwatch.BreadcrumbType
-  @objc final public var level: Upwatch.Level
-  @objc final public var data: [Swift.String : Any]
-  @objc final public var timestamp: Foundation.Date
+  @objc final public var message: Swift.String? {
+    @objc get
+    @objc set
+  }
+  @objc final public var category: Swift.String? {
+    @objc get
+    @objc set
+  }
+  @objc final public var type: Upwatch.BreadcrumbType {
+    @objc get
+    @objc set
+  }
+  @objc final public var level: Upwatch.Level {
+    @objc get
+    @objc set
+  }
+  @objc final public var data: [Swift.String : Any] {
+    @objc get
+    @objc set
+  }
+  @objc final public var timestamp: Foundation.Date {
+    @objc get
+    @objc set
+  }
   #if compiler(>=5.3) && $NonescapableTypes
   @objc public init(message: Swift.String? = nil, category: Swift.String? = nil, type: Upwatch.BreadcrumbType = .default, level: Upwatch.Level = .info, data: [Swift.String : Any] = [:], timestamp: Foundation.Date = Date())
   #endif
@@ -126,6 +148,7 @@ import _SwiftConcurrencyShims
   final public var lineno: Swift.Int?
   @objc final public var absPath: Swift.String?
   final public var colno: Swift.Int?
+  @objc final public var platform: Swift.String?
   #if compiler(>=5.3) && $NonescapableTypes
   public init(function: Swift.String, package: Swift.String? = nil, instructionAddress: Swift.UInt64? = nil, symbolAddress: Swift.UInt64? = nil, inApp: Swift.Bool? = nil)
   #endif
@@ -153,6 +176,13 @@ public enum AddressAdjustment : Swift.String {
   #if compiler(>=5.3) && $NonescapableTypes
   public init(type: Swift.String, value: Swift.String? = nil, mechanism: Upwatch.Mechanism? = nil, threadId: Swift.UInt64? = nil, frames: [Upwatch.StackFrame] = [], addressAdjustment: Upwatch.AddressAdjustment? = nil)
   #endif
+  @objc deinit
+}
+@objc(UWRelatedException) final public class RelatedException : ObjectiveC.NSObject {
+  @objc final public var relation: Swift.String
+  @objc final public var parent: Swift.Int
+  @objc final public var exception: Upwatch.ExceptionValue
+  @objc public init(relation: Swift.String, parent: Swift.Int, exception: Upwatch.ExceptionValue)
   @objc deinit
 }
 @objc(UWThreadInfo) final public class ThreadInfo : ObjectiveC.NSObject {
@@ -196,6 +226,7 @@ public enum AddressAdjustment : Swift.String {
   @objc final public var environment: Swift.String?
   @objc final public var message: Upwatch.Message?
   @objc final public var exceptions: [Upwatch.ExceptionValue]
+  @objc final public var related: [Upwatch.RelatedException]
   @objc final public var threads: [Upwatch.ThreadInfo]
   @objc final public var breadcrumbs: [Upwatch.Breadcrumb]
   @objc final public var user: Upwatch.User?
@@ -223,8 +254,11 @@ public enum AddressAdjustment : Swift.String {
   #endif
   @objc deinit
 }
-@objc(UWLogLevel) public enum LogLevel : Swift.Int {
+@objc(UWLogLevel) public enum LogLevel : Swift.Int, Swift.CustomStringConvertible {
   case debug, info, warning, error
+  public var description: Swift.String {
+    get
+  }
   #if compiler(>=5.3) && $NonescapableTypes
   public init?(rawValue: Swift.Int)
   #endif
@@ -261,6 +295,7 @@ public protocol Integration : AnyObject {
   @objc public var attachThreads: Swift.Bool
   @objc public var requireConsent: Swift.Bool
   @objc public var inAppInclude: [Swift.String]
+  @objc public var inAppExclude: [Swift.String]
   @objc public var tags: [Swift.String : Swift.String]
   @objc public var enableRemoteConfig: Swift.Bool
   @objc public var enableCrashHandler: Swift.Bool
@@ -281,6 +316,9 @@ public protocol Integration : AnyObject {
   @objc public var startupCrashDuration: Swift.Double
   @objc public var requestTimeout: Swift.Double
   public func addEventProcessor(_ processor: any Upwatch.EventProcessor)
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_spi(Hybrid) public func addEventProcessor(_ process: @escaping (Upwatch.Event) -> Upwatch.Event?)
+  #endif
   @_spi(Hybrid) public var framework: Swift.String?
   @_spi(Hybrid) public var frameworkVersion: Swift.String?
   @_spi(Testing) public var reportWatchdogTerminationsOnSimulator: Swift.Bool
@@ -363,15 +401,15 @@ public protocol Integration : AnyObject {
   @objc public static func close()
   @objc deinit
 }
+extension Upwatch.AddressAdjustment : Swift.Equatable {}
+extension Upwatch.AddressAdjustment : Swift.Hashable {}
+extension Upwatch.AddressAdjustment : Swift.RawRepresentable {}
 extension Upwatch.Level : Swift.Equatable {}
 extension Upwatch.Level : Swift.Hashable {}
 extension Upwatch.Level : Swift.RawRepresentable {}
 extension Upwatch.BreadcrumbType : Swift.Equatable {}
 extension Upwatch.BreadcrumbType : Swift.Hashable {}
 extension Upwatch.BreadcrumbType : Swift.RawRepresentable {}
-extension Upwatch.AddressAdjustment : Swift.Equatable {}
-extension Upwatch.AddressAdjustment : Swift.Hashable {}
-extension Upwatch.AddressAdjustment : Swift.RawRepresentable {}
 extension Upwatch.LogLevel : Swift.Equatable {}
 extension Upwatch.LogLevel : Swift.Hashable {}
 extension Upwatch.LogLevel : Swift.RawRepresentable {}

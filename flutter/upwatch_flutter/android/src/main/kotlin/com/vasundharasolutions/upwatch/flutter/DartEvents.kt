@@ -8,6 +8,7 @@ import com.vasundharasolutions.upwatch.ExceptionValue
 import com.vasundharasolutions.upwatch.Level
 import com.vasundharasolutions.upwatch.Mechanism
 import com.vasundharasolutions.upwatch.Message
+import com.vasundharasolutions.upwatch.RelatedException
 import com.vasundharasolutions.upwatch.StackFrame
 import com.vasundharasolutions.upwatch.User
 
@@ -20,35 +21,40 @@ internal object DartEvents {
         event.platform = "dart"
         event.level = level(d.level)
         d.message?.let { event.message = Message(it) }
-        d.exception?.let { x ->
-            event.exceptions.add(
-                ExceptionValue(
-                    type = x.type,
-                    value = x.value,
-                    mechanism = Mechanism(x.mechanismType, x.handled, LinkedHashMap(x.mechanismData)),
-                    frames = x.frames.mapTo(ArrayList()) { f ->
-                        StackFrame(
-                            module = null,
-                            function = f.function,
-                            filename = f.filename,
-                            lineno = f.lineno?.toInt(),
-                            inApp = f.inApp,
-                            packageName = f.packageName,
-                            instructionAddr = f.instructionAddr,
-                            absPath = f.absPath,
-                            colno = f.colno?.toInt(),
-                        )
-                    },
-                ),
-            )
+        d.exceptions.mapTo(event.exceptions, ::exception)
+        d.mechanism?.let { m ->
+            event.exceptions.firstOrNull()?.mechanism = Mechanism(m.type, m.handled, LinkedHashMap(m.data))
         }
+        d.related.mapTo(event.related) { RelatedException(it.relation, it.parent.toInt(), exception(it.exception)) }
         d.debugImage?.let { i ->
             event.debugImages.add(DebugImage("dart_symbols", codeId = i.codeId, codeFile = i.codeFile, imageAddr = i.imageAddr, arch = i.arch))
         }
         event.inAppIncludes.addAll(d.inAppIncludes)
+        event.inAppExcludes.addAll(d.inAppExcludes)
+        event.extra.putAll(d.extra)
         if (d.flutterContext.isNotEmpty()) event.context("flutter").putAll(d.flutterContext)
         return event
     }
+
+    private fun exception(x: DartException): ExceptionValue = ExceptionValue(
+        type = x.type,
+        value = x.value,
+        frames = x.frames.mapTo(ArrayList()) { f ->
+            StackFrame(
+                module = f.module,
+                function = f.function,
+                filename = f.filename,
+                lineno = f.lineno?.toInt(),
+                inApp = f.inApp,
+                packageName = f.packageName,
+                instructionAddr = f.instructionAddr,
+                absPath = f.absPath,
+                colno = f.colno?.toInt(),
+                linenoZero = f.linenoZero == true,
+                platform = f.platform,
+            )
+        },
+    )
 
     fun user(u: DartUser): User = User(u.id, u.email, u.username, LinkedHashMap(u.data ?: emptyMap()))
 

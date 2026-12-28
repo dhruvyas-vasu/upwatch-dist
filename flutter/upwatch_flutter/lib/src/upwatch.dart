@@ -3,9 +3,13 @@ import 'dart:io' show Platform;
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'bridge_value.dart';
+import 'error_chain.dart';
 import 'event_builder.dart';
+import 'layout_follow_ups.dart';
 import 'messages.g.dart';
 import 'stack_trace_parser.dart';
 
@@ -37,6 +41,17 @@ class UpwatchUser {
 ///
 /// Every method is safe to call before [init] or when the SDK is off (it does nothing) and never
 /// throws.
+///
+/// Background isolates work without [init], once the isolate can use platform channels:
+///
+/// ```dart
+/// final token = RootIsolateToken.instance!;
+/// await Isolate.run(() async {
+///   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+///   …
+///   await Upwatch.captureException(error, stackTrace: stackTrace);
+/// });
+/// ```
 class Upwatch {
   Upwatch._();
 
@@ -49,6 +64,11 @@ class Upwatch {
   static final Set<String> _integrations = {};
   static bool _initialized = false;
   static bool _debug = false;
+  static bool _warnedNotStarted = false;
+  static LayoutFollowUps _layoutFollowUps = LayoutFollowUps();
+
+  /// Only the root isolate of a Flutter engine has the binding and the error hooks.
+  static bool get _isBackgroundIsolate => ServicesBinding.rootIsolateToken == null;
 
   /// For tests: replaces the native bridge.
   @visibleForTesting
@@ -60,9 +80,12 @@ class Upwatch {
     _builder = null;
     _integrations.clear();
     _initialized = false;
+    _warnedNotStarted = false;
+    _layoutFollowUps = LayoutFollowUps();
   }
 
-  /// `true` after [init] when the native SDK is running.
+  /// `true` after [init] when the native SDK is running. In a background isolate also after the first
+  /// call that reached the native SDK.
   static bool get isEnabled => _builder != null;
 
   /// Connects to the native SDK and installs the Dart error hooks.
@@ -75,16 +98,28 @@ class Upwatch {
   ///   painting widgets (`FlutterError.onError`).
   /// - [captureUncaughtErrors]: report uncaught asynchronous errors
   ///   (`PlatformDispatcher.onError`).
+  /// - [causeOf]: names the cause of the app's own exceptions, which Dart has no common way for; the
+  ///   causes are sent with the error. Return `null` for "no cause", and an [AsyncError] to add the
+  ///   cause's stack trace:
+  ///   `causeOf: (e) => e is AppException && e.cause != null ? AsyncError(e.cause!, e.causeStack) : null`.
+  ///
+  /// In a background isolate [init] is only needed for other options than the main isolate's
+  /// ([causeOf] is never shared); it installs no hooks there.
   static Future<void> init({
     List<String>? inAppPackages,
     List<String> inAppExcludes = const [],
     bool captureFlutterErrors = true,
     bool captureUncaughtErrors = true,
+    UpwatchCauseOf? causeOf,
     bool debug = false,
   }) async {
     if (_initialized) return;
-    _initialized = true;
     _debug = debug;
+    if (_isBackgroundIsolate) {
+      _initialized = await _startInBackground(inAppPackages, inAppExcludes, causeOf) != null;
+      return;
+    }
+    _initialized = true;
     WidgetsFlutterBinding.ensureInitialized();
     final appPackage = appPackageFromStackTrace(StackTrace.current.toString());
     if (!await _call(() => _api.isEnabled(), false)) {
@@ -95,11 +130,51 @@ class Upwatch {
       os: Platform.isAndroid ? 'android' : 'ios',
       inAppInclude: inAppPackages ?? [?appPackage],
       inAppExclude: inAppExcludes,
+      causeOf: causeOf,
+    );
+    await _call(
+      () => _api.setDartOptions(
+        DartOptions(inAppIncludes: _builder!.inAppInclude, inAppExcludes: _builder!.inAppExclude),
+      ),
+      null,
     );
     if (captureFlutterErrors && await _enable(flutterErrorIntegration)) _hookFlutterErrors();
     if (captureUncaughtErrors && await _enable(dartErrorIntegration)) _hookPlatformDispatcher();
     await _enable(navigatorObserverIntegration);
     _log('started (in-app packages: ${_builder!.inAppInclude})');
+  }
+
+  /// Connects a background isolate, with the in-app packages of the main isolate unless given. `null`
+  /// when the native SDK cannot be reached; the next call tries again.
+  static Future<EventBuilder?> _startInBackground([
+    List<String>? inAppPackages,
+    List<String>? inAppExcludes,
+    UpwatchCauseOf? causeOf,
+  ]) async {
+    if (!await _call(() => _api.isEnabled(), false)) {
+      _log('not started in this isolate: the native SDK is not running, or '
+          'BackgroundIsolateBinaryMessenger.ensureInitialized was not called');
+      return null;
+    }
+    final main = await _call(() => _api.dartOptions(), null);
+    return _builder ??= EventBuilder(
+      os: Platform.isAndroid ? 'android' : 'ios',
+      inAppInclude: inAppPackages ?? main?.inAppIncludes ?? const [],
+      inAppExclude: inAppExcludes ?? main?.inAppExcludes ?? const [],
+      causeOf: causeOf,
+    );
+  }
+
+  /// The event builder when the SDK is on, else `null`.
+  static Future<EventBuilder?> _started() async {
+    final builder = _builder;
+    if (builder != null) return builder;
+    if (_isBackgroundIsolate) return _startInBackground();
+    if (kDebugMode && !_initialized && !_warnedNotStarted) {
+      _warnedNotStarted = true;
+      debugPrint('[Upwatch] Upwatch.init() has not run yet: this call and all calls before init do nothing');
+    }
+    return null;
   }
 
   static Future<bool> _enable(String name) async {
@@ -122,22 +197,40 @@ class Upwatch {
         try {
           context = details.context?.toDescription();
         } catch (_) {}
-        _capture(
-          (b) => b.exception(
-            details.exception,
-            details.stack,
-            mechanism: 'flutter_error',
-            handled: false,
-            mechanismData: {
-              'library': ?details.library,
-              'context': ?context,
-              'isolate': _isolateName(),
-            },
-          ),
-        );
+        if (_layoutFollowUps.isFollowUp(details.exception, details.library)) {
+          _layoutFollowUp(details);
+        } else {
+          _capture(
+            (b) => b.exception(
+              details.exception,
+              details.stack,
+              mechanism: 'flutter_error',
+              handled: false,
+              mechanismData: {
+                'library': ?details.library,
+                'context': ?context,
+                'isolate': _isolateName(),
+              },
+            ),
+          );
+        }
       }
       (previous ?? FlutterError.presentError)(details);
     };
+  }
+
+  /// One layout mistake makes Flutter report every widget around it: the first error is the event,
+  /// the others only leave one breadcrumb.
+  static void _layoutFollowUp(FlutterErrorDetails details) {
+    if (_layoutFollowUps.count == 1) {
+      addBreadcrumb(
+        'More widgets were not laid out after the layout error; not reported as errors',
+        category: 'flutter',
+        type: UpwatchBreadcrumbType.error,
+        level: UpwatchLevel.warning,
+      );
+    }
+    _log('not reported, follows from an earlier layout error (${_layoutFollowUps.count})');
   }
 
   static void _hookPlatformDispatcher() {
@@ -156,7 +249,7 @@ class Upwatch {
   static void watchIsolate(Isolate isolate, {String? name}) {
     final port = RawReceivePort((Object? message) {
       if (message is List && message.length == 2) {
-        _capture((b) => b.isolateError('${message[0]}', '${message[1]}', isolate: name ?? isolate.debugName ?? 'isolate'));
+        _capture((b) => b.isolateError('${message[0]}', '${message[1] ?? ''}', isolate: name ?? isolate.debugName ?? 'isolate'));
       }
     });
     isolate.addErrorListener(port.sendPort);
@@ -177,7 +270,7 @@ class Upwatch {
   static String _isolateName() => Isolate.current.debugName ?? 'main';
 
   static Future<String?> _capture(DartEvent Function(EventBuilder) build) async {
-    final builder = _builder;
+    final builder = _builder ?? await _started();
     if (builder == null) return null;
     final DartEvent event;
     try {
@@ -191,21 +284,29 @@ class Upwatch {
 
   // ---- capture ----------------------------------------------------------------------------------
 
-  /// Reports a caught error. Returns the event id, or `null` if it was not stored.
+  /// Reports a caught error. Returns the event id, or `null` if it was not stored. The future
+  /// completes when the event is stored on the device: a crash after `await` cannot lose it.
+  ///
+  /// Pass the [stackTrace] of the `catch` clause; without it the caller's own is used.
+  @pragma('vm:never-inline')
   static Future<String?> captureException(
     Object error, {
     StackTrace? stackTrace,
     UpwatchLevel level = UpwatchLevel.error,
-  }) =>
-      _capture(
-        (b) => b.exception(
-          error,
-          stackTrace ?? StackTrace.current,
-          mechanism: 'capture',
-          handled: true,
-          level: level,
-        ),
-      );
+  }) {
+    // Here and not in the closure: the event builder removes exactly this function's frame.
+    final stack = stackTrace ?? StackTrace.current;
+    return _capture(
+      (b) => b.exception(
+        error,
+        stack,
+        mechanism: 'capture',
+        handled: true,
+        level: level,
+        ownTrace: stackTrace == null,
+      ),
+    );
+  }
 
   /// Reports a message. Returns the event id, or `null` if it was not stored.
   static Future<String?> captureMessage(String message, {UpwatchLevel level = UpwatchLevel.info}) =>
@@ -222,7 +323,7 @@ class Upwatch {
                 ..id = user.id
                 ..email = user.email
                 ..username = user.username
-                ..data = user.data),
+                ..data = _bridgeMap(user.data)),
         ),
       );
 
@@ -230,13 +331,17 @@ class Upwatch {
 
   static Future<void> removeTag(String key) => _ifEnabled(() => _api.removeTag(key));
 
-  static Future<void> setExtra(String key, Object? value) => _ifEnabled(() => _api.setExtra(key, value));
+  static Future<void> setExtra(String key, Object? value) =>
+      _ifEnabled(() => _api.setExtra(key, bridgeValue(value)));
 
   static Future<void> removeExtra(String key) => _ifEnabled(() => _api.removeExtra(key));
 
   /// Adds a custom context object (e.g. `{'items': 3}` as `cart`); `null` removes it.
+  ///
+  /// Values here, in extras, breadcrumbs and `UpwatchUser.data` can be numbers, booleans, texts, lists
+  /// and maps (5 levels); anything else is sent as text ([DateTime] as ISO 8601 in UTC, enums by name).
   static Future<void> setContext(String name, Map<String, Object?>? value) =>
-      _ifEnabled(() => _api.setContext(name, value));
+      _ifEnabled(() => _api.setContext(name, _bridgeMap(value)));
 
   /// Sets the current screen (set automatically by [UpwatchNavigatorObserver]).
   static Future<void> setScreen(String? name) => _ifEnabled(() => _api.setScreen(name));
@@ -257,7 +362,7 @@ class Upwatch {
           )
             ..message = message
             ..category = category
-            ..data = data,
+            ..data = _bridgeMap(data),
         ),
       );
 
@@ -266,16 +371,19 @@ class Upwatch {
 
   /// Sends stored events now; waits at most [timeout].
   static Future<bool> flush({Duration timeout = const Duration(seconds: 5)}) async =>
-      isEnabled && await _call(() => _api.flush(timeout.inMilliseconds), false);
+      await _started() != null && await _call(() => _api.flush(timeout.inMilliseconds), false);
 
   /// Random id of this installation, attached to every event.
-  static Future<String?> installId() async => isEnabled ? _call(() => _api.installId(), null) : null;
+  static Future<String?> installId() async =>
+      await _started() == null ? null : _call(() => _api.installId(), null);
 
   // ---- helpers ----------------------------------------------------------------------------------
 
   static Future<void> _ifEnabled(Future<void> Function() call) async {
-    if (isEnabled) await _call(call, null);
+    if (_builder != null || await _started() != null) await _call(call, null);
   }
+
+  static Map<String, Object?>? _bridgeMap(Map<String, Object?>? map) => map == null ? null : bridgeMap(map);
 
   static Future<T> _call<T>(Future<T> Function() call, T fallback) async {
     try {

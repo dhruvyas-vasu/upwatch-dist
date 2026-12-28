@@ -1,6 +1,6 @@
 name: upwatch_flutter
 description: "Upwatch crash and error reporting for Flutter apps: Dart errors and native crashes on Android and iOS."
-version: 0.2.1
+version: 0.3.0
 publish_to: none # not published yet
 homepage: https://upwatch.vasundharasolutions.com
 
@@ -9,6 +9,7 @@ environment:
   flutter: '>=3.3.0'
 
 dependencies:
+  crypto: ^3.0.3
   flutter:
     sdk: flutter
 

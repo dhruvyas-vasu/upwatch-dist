@@ -12,8 +12,17 @@ class ParsedStackTrace {
   final bool symbolic;
 }
 
+/// This package, whose frames are removed from the traces it takes itself.
+const String _ownPackage = 'upwatch_flutter';
+
+/// Frames of this package on top of a trace it takes itself, when frames are only addresses and
+/// cannot be told apart. `Upwatch.captureException` reads `StackTrace.current` directly and is never
+/// inlined, so it is one (tool/check_own_frames.sh tests it). Called through a tear-off it is two; the
+/// second one stays.
+const int _ownFrames = 1;
+
 /// Packages that are never the app's own code (protocol INAPP-5).
-const Set<String> _notInAppPackages = {'flutter', 'flutter_test', 'upwatch_flutter'};
+const Set<String> _notInAppPackages = {'flutter', 'flutter_test', _ownPackage};
 
 /// Decides `in_app` for a Dart package, with the rules of protocol INAPP-5.
 bool? isInApp(String? package, List<String> include, List<String> exclude) {
@@ -34,12 +43,14 @@ final RegExp _osArch = RegExp(r'^os:\s*(\S+)\s+arch:\s*(\S+)');
 /// Parses the text of a Dart [StackTrace].
 ///
 /// [os] is the platform the trace comes from (`android` or `ios`); it names the binary of
-/// non-symbolic frames (`libapp.so` or `App`) when the header does not.
+/// non-symbolic frames (`libapp.so` or `App`) when the header does not. [ownTrace]: this package took
+/// the trace; its frames on top are removed.
 ParsedStackTrace parseStackTrace(
   String text, {
   required String os,
   List<String> inAppInclude = const [],
   List<String> inAppExclude = const [],
+  bool ownTrace = false,
 }) {
   final lines = text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty);
   final symbolicFrames = <DartFrame>[];
@@ -80,7 +91,12 @@ ParsedStackTrace parseStackTrace(
     }
   }
 
-  if (addressFrames.isEmpty) return ParsedStackTrace(symbolicFrames);
+  if (addressFrames.isEmpty) {
+    return ParsedStackTrace(
+      ownTrace ? symbolicFrames.skipWhile((f) => f.packageName == _ownPackage).toList() : symbolicFrames,
+    );
+  }
+  if (ownTrace) addressFrames.removeRange(0, _ownFrames);
 
   final codeFile = traceOs == 'android' ? 'libapp.so' : 'App';
   for (final f in addressFrames) {

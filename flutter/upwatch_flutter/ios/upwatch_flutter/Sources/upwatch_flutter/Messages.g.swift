@@ -186,7 +186,8 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 
 /// One frame of a Dart stack trace (protocol §7.4.4). Symbolic frames have [function],
 /// [packageName], [absPath], [filename], [lineno] and [colno]; non-symbolic frames (`--split-debug-info`)
-/// have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr].
+/// have `function = "<unknown>"`, [packageName] (`libapp.so` / `App`) and [instructionAddr]. Java frames
+/// of a native stack trace (§27.4) have [platform] `java` and [module].
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct DartFrame: Hashable, CustomStringConvertible {
@@ -200,6 +201,12 @@ struct DartFrame: Hashable, CustomStringConvertible {
   var inApp: Bool? = nil
   /// Hex string, `0x…`.
   var instructionAddr: String? = nil
+  /// Java class name.
+  var module: String? = nil
+  /// Runtime of the frame when it is not Dart: `java`.
+  var platform: String? = nil
+  /// The runtime printed line 0, a real position in minified builds (§27.1); [lineno] is null.
+  var linenoZero: Bool? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -212,6 +219,9 @@ struct DartFrame: Hashable, CustomStringConvertible {
     let colno: Int64? = nilOrValue(pigeonVar_list[5])
     let inApp: Bool? = nilOrValue(pigeonVar_list[6])
     let instructionAddr: String? = nilOrValue(pigeonVar_list[7])
+    let module: String? = nilOrValue(pigeonVar_list[8])
+    let platform: String? = nilOrValue(pigeonVar_list[9])
+    let linenoZero: Bool? = nilOrValue(pigeonVar_list[10])
 
     return DartFrame(
       function: function,
@@ -221,7 +231,10 @@ struct DartFrame: Hashable, CustomStringConvertible {
       lineno: lineno,
       colno: colno,
       inApp: inApp,
-      instructionAddr: instructionAddr
+      instructionAddr: instructionAddr,
+      module: module,
+      platform: platform,
+      linenoZero: linenoZero
     )
   }
   func toList() -> [Any?] {
@@ -234,13 +247,16 @@ struct DartFrame: Hashable, CustomStringConvertible {
       colno,
       inApp,
       instructionAddr,
+      module,
+      platform,
+      linenoZero,
     ]
   }
   static func == (lhs: DartFrame, rhs: DartFrame) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.function, rhs.function) && MessagesPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && MessagesPigeonInternal.deepEquals(lhs.absPath, rhs.absPath) && MessagesPigeonInternal.deepEquals(lhs.filename, rhs.filename) && MessagesPigeonInternal.deepEquals(lhs.lineno, rhs.lineno) && MessagesPigeonInternal.deepEquals(lhs.colno, rhs.colno) && MessagesPigeonInternal.deepEquals(lhs.inApp, rhs.inApp) && MessagesPigeonInternal.deepEquals(lhs.instructionAddr, rhs.instructionAddr)
+    return MessagesPigeonInternal.deepEquals(lhs.function, rhs.function) && MessagesPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && MessagesPigeonInternal.deepEquals(lhs.absPath, rhs.absPath) && MessagesPigeonInternal.deepEquals(lhs.filename, rhs.filename) && MessagesPigeonInternal.deepEquals(lhs.lineno, rhs.lineno) && MessagesPigeonInternal.deepEquals(lhs.colno, rhs.colno) && MessagesPigeonInternal.deepEquals(lhs.inApp, rhs.inApp) && MessagesPigeonInternal.deepEquals(lhs.instructionAddr, rhs.instructionAddr) && MessagesPigeonInternal.deepEquals(lhs.module, rhs.module) && MessagesPigeonInternal.deepEquals(lhs.platform, rhs.platform) && MessagesPigeonInternal.deepEquals(lhs.linenoZero, rhs.linenoZero)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -253,10 +269,13 @@ struct DartFrame: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: colno, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: inApp, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: instructionAddr, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: module, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: platform, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: linenoZero, hasher: &hasher)
   }
 
   public var description: String {
-    return "DartFrame(function: \(String(describing: function)), packageName: \(String(describing: packageName)), absPath: \(String(describing: absPath)), filename: \(String(describing: filename)), lineno: \(String(describing: lineno)), colno: \(String(describing: colno)), inApp: \(String(describing: inApp)), instructionAddr: \(String(describing: instructionAddr)))"
+    return "DartFrame(function: \(String(describing: function)), packageName: \(String(describing: packageName)), absPath: \(String(describing: absPath)), filename: \(String(describing: filename)), lineno: \(String(describing: lineno)), colno: \(String(describing: colno)), inApp: \(String(describing: inApp)), instructionAddr: \(String(describing: instructionAddr)), module: \(String(describing: module)), platform: \(String(describing: platform)), linenoZero: \(String(describing: linenoZero)))"
   }
 }
 
@@ -317,9 +336,6 @@ struct DartDebugImage: Hashable, CustomStringConvertible {
 struct DartException: Hashable, CustomStringConvertible {
   var type: String
   var value: String? = nil
-  var mechanismType: String
-  var handled: Bool
-  var mechanismData: [String: Any?]
   var frames: [DartFrame]
 
 
@@ -327,17 +343,11 @@ struct DartException: Hashable, CustomStringConvertible {
   static func fromList(_ pigeonVar_list: [Any?]) -> DartException? {
     let type = pigeonVar_list[0] as! String
     let value: String? = nilOrValue(pigeonVar_list[1])
-    let mechanismType = pigeonVar_list[2] as! String
-    let handled = pigeonVar_list[3] as! Bool
-    let mechanismData = pigeonVar_list[4] as! [String: Any?]
-    let frames = pigeonVar_list[5] as! [DartFrame]
+    let frames = pigeonVar_list[2] as! [DartFrame]
 
     return DartException(
       type: type,
       value: value,
-      mechanismType: mechanismType,
-      handled: handled,
-      mechanismData: mechanismData,
       frames: frames
     )
   }
@@ -345,9 +355,6 @@ struct DartException: Hashable, CustomStringConvertible {
     return [
       type,
       value,
-      mechanismType,
-      handled,
-      mechanismData,
       frames,
     ]
   }
@@ -355,21 +362,114 @@ struct DartException: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.value, rhs.value) && MessagesPigeonInternal.deepEquals(lhs.mechanismType, rhs.mechanismType) && MessagesPigeonInternal.deepEquals(lhs.handled, rhs.handled) && MessagesPigeonInternal.deepEquals(lhs.mechanismData, rhs.mechanismData) && MessagesPigeonInternal.deepEquals(lhs.frames, rhs.frames)
+    return MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.value, rhs.value) && MessagesPigeonInternal.deepEquals(lhs.frames, rhs.frames)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("DartException")
     MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: value, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: mechanismType, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: handled, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: mechanismData, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: frames, hasher: &hasher)
   }
 
   public var description: String {
-    return "DartException(type: \(String(describing: type)), value: \(String(describing: value)), mechanismType: \(String(describing: mechanismType)), handled: \(String(describing: handled)), mechanismData: \(String(describing: mechanismData)), frames: \(String(describing: frames)))"
+    return "DartException(type: \(String(describing: type)), value: \(String(describing: value)), frames: \(String(describing: frames)))"
+  }
+}
+
+/// How the event was captured; goes to `exception.values[0]`.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DartMechanism: Hashable, CustomStringConvertible {
+  var type: String
+  var handled: Bool
+  var data: [String: Any?]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DartMechanism? {
+    let type = pigeonVar_list[0] as! String
+    let handled = pigeonVar_list[1] as! Bool
+    let data = pigeonVar_list[2] as! [String: Any?]
+
+    return DartMechanism(
+      type: type,
+      handled: handled,
+      data: data
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      type,
+      handled,
+      data,
+    ]
+  }
+  static func == (lhs: DartMechanism, rhs: DartMechanism) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.type, rhs.type) && MessagesPigeonInternal.deepEquals(lhs.handled, rhs.handled) && MessagesPigeonInternal.deepEquals(lhs.data, rhs.data)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DartMechanism")
+    MessagesPigeonInternal.deepHash(value: type, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: handled, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: data, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DartMechanism(type: \(String(describing: type)), handled: \(String(describing: handled)), data: \(String(describing: data)))"
+  }
+}
+
+/// An error that belongs to the event but is not in the cause chain (protocol §27.2).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DartRelatedException: Hashable, CustomStringConvertible {
+  /// `aggregate`, `cause` or `suppressed`.
+  var relation: String
+  /// Index of the error it belongs to, in [DartEvent.exceptions] followed by [DartEvent.related].
+  var parent: Int64
+  var exception: DartException
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DartRelatedException? {
+    let relation = pigeonVar_list[0] as! String
+    let parent = pigeonVar_list[1] as! Int64
+    let exception = pigeonVar_list[2] as! DartException
+
+    return DartRelatedException(
+      relation: relation,
+      parent: parent,
+      exception: exception
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      relation,
+      parent,
+      exception,
+    ]
+  }
+  static func == (lhs: DartRelatedException, rhs: DartRelatedException) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.relation, rhs.relation) && MessagesPigeonInternal.deepEquals(lhs.parent, rhs.parent) && MessagesPigeonInternal.deepEquals(lhs.exception, rhs.exception)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DartRelatedException")
+    MessagesPigeonInternal.deepHash(value: relation, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: parent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: exception, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DartRelatedException(relation: \(String(describing: relation)), parent: \(String(describing: parent)), exception: \(String(describing: exception)))"
   }
 }
 
@@ -380,9 +480,15 @@ struct DartEvent: Hashable, CustomStringConvertible {
   /// `fatal`, `error`, `warning`, `info`, `debug`.
   var level: String
   var message: String? = nil
-  var exception: DartException? = nil
+  /// The captured error, then its causes (EXC-1).
+  var exceptions: [DartException]
+  var mechanism: DartMechanism? = nil
+  var related: [DartRelatedException]
   var debugImage: DartDebugImage? = nil
   var inAppIncludes: [String]
+  var inAppExcludes: [String]
+  /// Added to the extras of the scope.
+  var extra: [String: Any?]
   var flutterContext: [String: Any?]
 
 
@@ -390,17 +496,25 @@ struct DartEvent: Hashable, CustomStringConvertible {
   static func fromList(_ pigeonVar_list: [Any?]) -> DartEvent? {
     let level = pigeonVar_list[0] as! String
     let message: String? = nilOrValue(pigeonVar_list[1])
-    let exception: DartException? = nilOrValue(pigeonVar_list[2])
-    let debugImage: DartDebugImage? = nilOrValue(pigeonVar_list[3])
-    let inAppIncludes = pigeonVar_list[4] as! [String]
-    let flutterContext = pigeonVar_list[5] as! [String: Any?]
+    let exceptions = pigeonVar_list[2] as! [DartException]
+    let mechanism: DartMechanism? = nilOrValue(pigeonVar_list[3])
+    let related = pigeonVar_list[4] as! [DartRelatedException]
+    let debugImage: DartDebugImage? = nilOrValue(pigeonVar_list[5])
+    let inAppIncludes = pigeonVar_list[6] as! [String]
+    let inAppExcludes = pigeonVar_list[7] as! [String]
+    let extra = pigeonVar_list[8] as! [String: Any?]
+    let flutterContext = pigeonVar_list[9] as! [String: Any?]
 
     return DartEvent(
       level: level,
       message: message,
-      exception: exception,
+      exceptions: exceptions,
+      mechanism: mechanism,
+      related: related,
       debugImage: debugImage,
       inAppIncludes: inAppIncludes,
+      inAppExcludes: inAppExcludes,
+      extra: extra,
       flutterContext: flutterContext
     )
   }
@@ -408,9 +522,13 @@ struct DartEvent: Hashable, CustomStringConvertible {
     return [
       level,
       message,
-      exception,
+      exceptions,
+      mechanism,
+      related,
       debugImage,
       inAppIncludes,
+      inAppExcludes,
+      extra,
       flutterContext,
     ]
   }
@@ -418,21 +536,25 @@ struct DartEvent: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.level, rhs.level) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message) && MessagesPigeonInternal.deepEquals(lhs.exception, rhs.exception) && MessagesPigeonInternal.deepEquals(lhs.debugImage, rhs.debugImage) && MessagesPigeonInternal.deepEquals(lhs.inAppIncludes, rhs.inAppIncludes) && MessagesPigeonInternal.deepEquals(lhs.flutterContext, rhs.flutterContext)
+    return MessagesPigeonInternal.deepEquals(lhs.level, rhs.level) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message) && MessagesPigeonInternal.deepEquals(lhs.exceptions, rhs.exceptions) && MessagesPigeonInternal.deepEquals(lhs.mechanism, rhs.mechanism) && MessagesPigeonInternal.deepEquals(lhs.related, rhs.related) && MessagesPigeonInternal.deepEquals(lhs.debugImage, rhs.debugImage) && MessagesPigeonInternal.deepEquals(lhs.inAppIncludes, rhs.inAppIncludes) && MessagesPigeonInternal.deepEquals(lhs.inAppExcludes, rhs.inAppExcludes) && MessagesPigeonInternal.deepEquals(lhs.extra, rhs.extra) && MessagesPigeonInternal.deepEquals(lhs.flutterContext, rhs.flutterContext)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("DartEvent")
     MessagesPigeonInternal.deepHash(value: level, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: message, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: exception, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: exceptions, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: mechanism, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: related, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: debugImage, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: inAppIncludes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inAppExcludes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: extra, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: flutterContext, hasher: &hasher)
   }
 
   public var description: String {
-    return "DartEvent(level: \(String(describing: level)), message: \(String(describing: message)), exception: \(String(describing: exception)), debugImage: \(String(describing: debugImage)), inAppIncludes: \(String(describing: inAppIncludes)), flutterContext: \(String(describing: flutterContext)))"
+    return "DartEvent(level: \(String(describing: level)), message: \(String(describing: message)), exceptions: \(String(describing: exceptions)), mechanism: \(String(describing: mechanism)), related: \(String(describing: related)), debugImage: \(String(describing: debugImage)), inAppIncludes: \(String(describing: inAppIncludes)), inAppExcludes: \(String(describing: inAppExcludes)), extra: \(String(describing: extra)), flutterContext: \(String(describing: flutterContext)))"
   }
 }
 
@@ -547,6 +669,48 @@ struct DartBreadcrumb: Hashable, CustomStringConvertible {
   }
 }
 
+/// Options of `Upwatch.init` that background isolates need too.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DartOptions: Hashable, CustomStringConvertible {
+  var inAppIncludes: [String]
+  var inAppExcludes: [String]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DartOptions? {
+    let inAppIncludes = pigeonVar_list[0] as! [String]
+    let inAppExcludes = pigeonVar_list[1] as! [String]
+
+    return DartOptions(
+      inAppIncludes: inAppIncludes,
+      inAppExcludes: inAppExcludes
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      inAppIncludes,
+      inAppExcludes,
+    ]
+  }
+  static func == (lhs: DartOptions, rhs: DartOptions) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.inAppIncludes, rhs.inAppIncludes) && MessagesPigeonInternal.deepEquals(lhs.inAppExcludes, rhs.inAppExcludes)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DartOptions")
+    MessagesPigeonInternal.deepHash(value: inAppIncludes, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inAppExcludes, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DartOptions(inAppIncludes: \(String(describing: inAppIncludes)), inAppExcludes: \(String(describing: inAppExcludes)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -557,11 +721,17 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 131:
       return DartException.fromList(self.readValue() as! [Any?])
     case 132:
-      return DartEvent.fromList(self.readValue() as! [Any?])
+      return DartMechanism.fromList(self.readValue() as! [Any?])
     case 133:
-      return DartUser.fromList(self.readValue() as! [Any?])
+      return DartRelatedException.fromList(self.readValue() as! [Any?])
     case 134:
+      return DartEvent.fromList(self.readValue() as! [Any?])
+    case 135:
+      return DartUser.fromList(self.readValue() as! [Any?])
+    case 136:
       return DartBreadcrumb.fromList(self.readValue() as! [Any?])
+    case 137:
+      return DartOptions.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -579,14 +749,23 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? DartException {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? DartEvent {
+    } else if let value = value as? DartMechanism {
       super.writeByte(132)
       super.writeValue(value.toList())
-    } else if let value = value as? DartUser {
+    } else if let value = value as? DartRelatedException {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? DartBreadcrumb {
+    } else if let value = value as? DartEvent {
       super.writeByte(134)
+      super.writeValue(value.toList())
+    } else if let value = value as? DartUser {
+      super.writeByte(135)
+      super.writeValue(value.toList())
+    } else if let value = value as? DartBreadcrumb {
+      super.writeByte(136)
+      super.writeValue(value.toList())
+    } else if let value = value as? DartOptions {
+      super.writeByte(137)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -615,6 +794,10 @@ protocol UpwatchHostApi {
   func isEnabled() throws -> Bool
   /// Whether `disabled_integrations` (local or remote) leaves [name] on.
   func isIntegrationEnabled(name: String) throws -> Bool
+  /// Keeps the main isolate's options for [dartOptions].
+  func setDartOptions(options: DartOptions) throws
+  /// What [setDartOptions] got, or null when no isolate has called `Upwatch.init`.
+  func dartOptions() throws -> DartOptions?
   /// Lists a Dart hook in `sdk.integrations`.
   func addExternalIntegration(name: String) throws
   /// Returns the event id, or null when the event was dropped.
@@ -668,6 +851,36 @@ class UpwatchHostApiSetup {
       }
     } else {
       isIntegrationEnabledChannel.setMessageHandler(nil)
+    }
+    /// Keeps the main isolate's options for [dartOptions].
+    let setDartOptionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.setDartOptions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setDartOptionsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let optionsArg = args[0] as! DartOptions
+        do {
+          try api.setDartOptions(options: optionsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setDartOptionsChannel.setMessageHandler(nil)
+    }
+    /// What [setDartOptions] got, or null when no isolate has called `Upwatch.init`.
+    let dartOptionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.dartOptions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      dartOptionsChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.dartOptions()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      dartOptionsChannel.setMessageHandler(nil)
     }
     /// Lists a Dart hook in `sdk.integrations`.
     let addExternalIntegrationChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.upwatch_flutter.UpwatchHostApi.addExternalIntegration\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
